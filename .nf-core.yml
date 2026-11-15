@@ -1,0 +1,22 @@
+repository_type: pipeline
+
+nf_core_version: 4.2.2
+
+lint:
+  files_exist:
+    - conf/igenomes.config
+    - conf/igenomes_ignored.config
+
+template:
+  org: nf-core
+  name: popgenetics
+  description: 'Population structure and population history analyses from genotype
+    data: QC, LD pruning, PCA, ADMIXTURE, ROH, allele frequencies and TreeMix'
+  author: Mashael Alghuraybi, Norah Alharbi, Othman Aljurayyad
+  version: 1.0.0dev
+  force: true
+  outdir: popgenetics
+  skip_features:
+    - fastqc
+    - igenomes
+  is_nfcore: true
