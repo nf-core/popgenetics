@@ -38,7 +38,7 @@ have four segments of 10050.001, 10000.001, 10100.001 and 10000.001 kb respectiv
 the other 16 individuals have no detected ROH. These files support pipeline integration
 and denominator checks; they are not biological validation of detection settings.
 
-`toy.*` comes from the TreeMix test harness written by Othman Aljurayyad (@Othmanaljurayyad),
+`toy.*` comes from the TreeMix test harness written by Norah Alharbi (@NouraMalharbi),
 built there by a seeded generator. The originals are not modified; these are byte-identical copies.
 
 | File                 | md5                                | Content                                                                                                                                                        |
@@ -87,7 +87,7 @@ in `subworkflows/local/plink_qc_pca/tests/main.nf.test`.
 These files are an interim arrangement. Once nf-core/test-datasets has a `popgenetics` branch they
 belong there, referenced through `params.pipelines_testdata_base_path`, and this directory should be
 deleted rather than kept in step with a copy. The `toy.*` copies should go the same way, with
-Othman Aljurayyad credited as the author of the originals.
+Norah Alharbi credited as the author of the originals.
 
 Moving the population maps there would also let `conf/test.config` enable the frequency branch
 directly. It cannot today: nf-schema resolves a relative path in a samplesheet against the launch
