@@ -1,0 +1,147 @@
+nextflow_pipeline {
+
+    name "Scientific report at pipeline level"
+    script "../main.nf"
+    tag "pipeline"
+    tag "report"
+
+    test("-profile test passes strict report validation") {
+        when {
+            params {
+                outdir = "$outputDir"
+                report_validation = 'strict'
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File("$outputDir/report/plink_simulated/plink_simulated.report_data.json"))
+            def cv = path("$outputDir/admixture/cv/plink_simulated_cv_errors.tsv").readLines().drop(1)*.tokenize('\t')
+            def lowest = cv.collect { row -> row[1] as BigDecimal }.min()
+            def lowest_k = cv.findAll { row -> (row[1] as BigDecimal) == lowest }.collect { row -> row[0] as Integer }.min()
+            def q_rows = new File("$outputDir/admixture").listFiles().findAll { f -> f.name.endsWith('.Q') }.collect { f -> f.readLines() }[0]
+            assertAll(
+                { assert workflow.success },
+                { assert data.validation == 'strict' },
+                // -profile test switches ROH and TreeMix off, so those two sections are 'skipped',
+                // not 'ran'. Strict validation fails on 'missing' and 'failed_check' only, so what
+                // this asserts is that no section was expected and then not reported.
+                { assert data.sections.collect { key, section -> section.state }.every { st -> st in [ 'ran', 'skipped' ] } },
+                { assert data.sections.findAll { key, section -> section.state == 'skipped' }.keySet() == [ 'roh', 'treemix' ] as Set },
+                { assert data.sections.qc.numbers.thresholds == [ geno: 0.1, mind: 0.1, maf: 0.0 ] },
+                // PCA: checked against the pruned panel it read; shares of the 2 computed eigenvalues
+                { assert data.sections.pca.numbers.ids_checked_against == 'pruned' },
+                { assert data.sections.pca.numbers.n_pcs == 2 },
+                { assert data.sections.pca.numbers.n_animals == q_rows.size() },
+                { assert Math.abs(data.sections.pca.numbers.share_of_computed_eigenvalues_pct.sum() - 100.0) < 1e-6 },
+                // ADMIXTURE: the lowest-CV K recomputed here from the pipeline's own CV table
+                { assert data.sections.admixture.numbers.lowest_cv_k == lowest_k },
+                { assert data.sections.admixture.numbers.k_shown == [ lowest_k ] },
+                { assert data.sections.admixture.numbers.q_files_checked == [ 2, 3 ] },
+                { assert data.sections.admixture.numbers.n_animals == q_rows.size() },
+                { assert new File("$outputDir/report/plink_simulated/plink_simulated.popgen_report.html").length() > 0 },
+                { assert new File("$outputDir/qc/metrics/plink_simulated.qc_metrics.smiss").exists() },
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match() }
+            )
+        }
+    }
+
+    test("skip_genotype_qc keeps QC_METRICS: the QC section is skipped but shows the input distributions") {
+        when {
+            params {
+                outdir = "$outputDir"
+                skip_genotype_qc = true
+                report_validation = 'strict'
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File("$outputDir/report/plink_simulated/plink_simulated.report_data.json"))
+            def qc = data.sections.qc
+            assertAll(
+                { assert workflow.success },
+                { assert qc.state == 'skipped' },
+                { assert qc.reason.contains('skip_genotype_qc = true') },
+                { assert qc.numbers.distributions.descriptive_only == true },
+                { assert !qc.numbers.containsKey('thresholds') },
+                { assert new File("$outputDir/qc/metrics/plink_simulated.qc_metrics.vmiss").exists() },
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match() }
+            )
+        }
+    }
+
+    test("qc_metrics false: no QC_METRICS, the report shows the filtering steps only") {
+        when {
+            params {
+                outdir = "$outputDir"
+                qc_metrics = false
+                report_validation = 'strict'
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File("$outputDir/report/plink_simulated/plink_simulated.report_data.json"))
+            assertAll(
+                { assert workflow.success },
+                { assert data.sections.qc.state == 'ran' },
+                { assert data.sections.qc.figures == [ 'qc_filtering_steps' ] },
+                { assert !new File("$outputDir/qc/metrics").exists() },
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match() }
+            )
+        }
+    }
+
+    test("report_admixture_k = 2 (an integer) adds K = 2 beside the lowest-CV K") {
+        when {
+            params {
+                outdir = "$outputDir"
+                report_admixture_k = 2
+                report_validation = 'strict'
+            }
+        }
+        then {
+            def adm = new groovy.json.JsonSlurper().parse(new File("$outputDir/report/plink_simulated/plink_simulated.report_data.json")).sections.admixture
+            assertAll(
+                { assert workflow.success },
+                { assert adm.state == 'ran' },
+                { assert adm.numbers.requested_k == [ 2 ] },
+                { assert adm.numbers.k_shown == ([ 2, adm.numbers.lowest_cv_k ] as Set).sort() },
+                { assert adm.figures.containsAll([ 'admixture_cv', 'admixture_K2' ]) }
+            )
+        }
+    }
+
+    test("skip_pca and skip_admixture: both sections skipped, strict validation passes") {
+        when {
+            params {
+                outdir = "$outputDir"
+                skip_pca = true
+                skip_admixture = true
+                report_validation = 'strict'
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File("$outputDir/report/plink_simulated/plink_simulated.report_data.json"))
+            assertAll(
+                { assert workflow.success },
+                { assert data.sections.pca.state == 'skipped' },
+                { assert data.sections.pca.reason == 'Not run: skip_pca = true.' },
+                { assert data.sections.admixture.state == 'skipped' },
+                { assert data.sections.admixture.reason == 'Not run: skip_admixture = true.' },
+                { assert !new File("$outputDir/admixture").exists() }
+            )
+        }
+    }
+
+    test("report_admixture_k outside admixture_k_min..admixture_k_max stops the run before any task") {
+        when {
+            params {
+                outdir = "$outputDir"
+                report_admixture_k = '2,7'
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert (workflow.stdout + workflow.stderr).any { line -> line.contains('--report_admixture_k: 7 is not a K in admixture_k_min..admixture_k_max (2..3)') } }
+            )
+        }
+    }
+}

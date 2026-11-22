@@ -1,0 +1,73 @@
+nextflow_process {
+
+    name "Test Process CUSTOM_TREEMIXVALIDATE"
+    script "../main.nf"
+    process "CUSTOM_TREEMIXVALIDATE"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "custom"
+    tag "custom/treemixvalidate"
+
+    test("toy - treemix.gz - root PopA") {
+        when {
+            process {
+                """
+                input[0] = channel.of([ [ id:'toy' ], file("$baseDir/assets/test_data/toy.treemix.gz", checkIfExists: true) ])
+                input[1] = 'PopA'
+                input[2] = 10
+                input[3] = 3
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                // 2000 SNPs / k 10 = 200 blocks: WARN, not STOP
+                { assert path(process.out.json[0][1]).json.status == 'WARN' },
+                { assert path(process.out.json[0][1]).json.n_populations == 5 },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+
+    test("toy - treemix.gz - unknown root is a STOP") {
+        when {
+            process {
+                """
+                input[0] = channel.of([ [ id:'toy' ], file("$baseDir/assets/test_data/toy.treemix.gz", checkIfExists: true) ])
+                input[1] = 'PopZ'
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.json[0][1]).json.status == 'FAIL' },
+                { assert path(process.out.report[0][1]).text.contains('root_not_found') }
+            )
+        }
+    }
+
+    test("toy - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = channel.of([ [ id:'toy' ], file("$baseDir/assets/test_data/toy.treemix.gz", checkIfExists: true) ])
+                input[1] = ''
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

@@ -1,0 +1,72 @@
+nextflow_process {
+
+    name "Test Process CUSTOM_TREEMIXPLOT"
+    script "../main.nf"
+    process "CUSTOM_TREEMIXPLOT"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "custom"
+    tag "custom/treemixplot"
+    tag "treemix"
+
+    setup {
+        run("TREEMIX") {
+            script "../../../treemix/main.nf"
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'toy.best' ],
+                    file("$baseDir/assets/test_data/toy.treemix.gz", checkIfExists: true),
+                    1,
+                    1234,
+                    []
+                ])
+                """
+            }
+        }
+    }
+
+    test("toy - one run - plotting_funcs.R from the TreeMix package") {
+        when {
+            process {
+                """
+                input[0] = TREEMIX.out.llik
+                    .mix(TREEMIX.out.treeout, TREEMIX.out.vertices, TREEMIX.out.edges, TREEMIX.out.cov,
+                         TREEMIX.out.modelcov, TREEMIX.out.covse)
+                    .map { meta, f -> f }
+                    .collect()
+                    .map { files -> [ [ id:'toy' ], files ] }
+                input[1] = []
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.poporder[0][1]).readLines().sort() == ['PopA', 'PopB', 'PopC', 'PopD', 'PopE'] },
+                { assert process.out.tree_pdf.size() == 1 },
+                { assert snapshot(process.out.poporder, process.out.versions_r).match() }
+            )
+        }
+    }
+
+    test("toy - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = channel.of([ [ id:'toy' ], [ file("$baseDir/assets/test_data/toy.treemix.gz", checkIfExists: true) ] ])
+                input[1] = []
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

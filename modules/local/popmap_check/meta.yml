@@ -1,0 +1,123 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: popmap_check
+description: "Check a popmap (FID IID POP) against a PLINK .fam file, write the checked popmap (popmap_qc) and the files TreeMix steps need"
+keywords: [popmap, population, plink, input check, treemix]
+tools:
+  - python:
+      description: Python programming language (standard library only)
+      homepage: "https://www.python.org"
+      documentation: "https://docs.python.org/3/"
+      licence: [PSF-2.0]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information
+          e.g. [ id:'cohort_a' ]
+    - fam:
+        type: file
+        description: PLINK sample information file
+        pattern: "*.fam"
+        ontologies: []
+    - popmap:
+        type: file
+        description: "Three columns FID IID POP, tab or space separated; lines starting with # are comments"
+        pattern: "*.{tsv,txt}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3475"
+  - allow_duplicate_iid:
+      type: boolean
+      description: "Accept the same IID under different FIDs (animals are matched on FID + IID). Default false: this is a STOP."
+output:
+  popmap_qc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.popmap_qc.tsv":
+          type: file
+          description: "Checked popmap: header #FID IID POP, animals in .fam order"
+          pattern: "*.popmap_qc.tsv"
+          ontologies:
+            - edam: "http://edamontology.org/format_3475"
+  report:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.popmap_qc_report.tsv":
+          type: file
+          description: "Every problem found: level, check, detail, action"
+          pattern: "*.popmap_qc_report.tsv"
+          ontologies:
+            - edam: "http://edamontology.org/format_3475"
+  population_sizes:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.population_sizes.tsv":
+          type: file
+          description: Animals per population and whether the population is used by TreeMix (2 or more animals)
+          pattern: "*.population_sizes.tsv"
+          ontologies:
+            - edam: "http://edamontology.org/format_3475"
+  within:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.treemix_within.txt":
+          type: file
+          description: "FID IID POP without header, only populations with 2 or more animals (for plink --within)"
+          pattern: "*.treemix_within.txt"
+          ontologies:
+            - edam: "http://edamontology.org/format_2330"
+  keep:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.treemix_keep.txt":
+          type: file
+          description: FID IID of the animals in within (for plink --keep)
+          pattern: "*.treemix_keep.txt"
+          ontologies:
+            - edam: "http://edamontology.org/format_2330"
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.popmap_qc.json":
+          type: file
+          description: "Summary with status PASS, WARN or FAIL"
+          pattern: "*.popmap_qc.json"
+          ontologies:
+            - edam: "http://edamontology.org/format_3464"
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+authors:
+  - "@malghuraybi"
+maintainers:
+  - "@malghuraybi"

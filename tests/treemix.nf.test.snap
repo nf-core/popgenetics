@@ -1,0 +1,113 @@
+{
+    "OptM selection after LD pruning": {
+        "content": [
+            {
+                "CUSTOM_TREEMIXPLOT": {
+                    "r-base": "4.1.2",
+                    "r-rcolorbrewer": "1.1.2"
+                },
+                "CUSTOM_TREEMIXPREP": {
+                    "python": "3.10.4"
+                },
+                "CUSTOM_TREEMIXSELECT": {
+                    "python": "3.10.4"
+                },
+                "CUSTOM_TREEMIXVALIDATE": {
+                    "python": "3.10.4"
+                },
+                "OPTM": {
+                    "r-base": "4.4.1",
+                    "r-optm": "0.1.9"
+                },
+                "PLINK_EXTRACT": {
+                    "plink": "1.90b6.21"
+                },
+                "PLINK_FREQ": {
+                    "plink": "1.90b6.21"
+                },
+                "PLINK_INDEPPAIRWISE": {
+                    "plink": "1.90b6.21"
+                },
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_MIN_SIZE_FILTER": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "TREEMIX_FINAL": {
+                    "treemix": "TreeMix v. 1.13"
+                },
+                "TREEMIX_SWEEP": {
+                    "treemix": "TreeMix v. 1.13"
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-15T04:35:11.577234639",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "fixed m zero, no LD pruning, all input chromosomes": {
+        "content": [
+            {
+                "CUSTOM_TREEMIXPLOT": {
+                    "r-base": "4.1.2",
+                    "r-rcolorbrewer": "1.1.2"
+                },
+                "CUSTOM_TREEMIXPREP": {
+                    "python": "3.10.4"
+                },
+                "CUSTOM_TREEMIXSELECT": {
+                    "python": "3.10.4"
+                },
+                "CUSTOM_TREEMIXVALIDATE": {
+                    "python": "3.10.4"
+                },
+                "PLINK_FREQ": {
+                    "plink": "1.90b6.21"
+                },
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_MIN_SIZE_FILTER": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "TREEMIX_FINAL": {
+                    "treemix": "TreeMix v. 1.13"
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-15T04:34:49.330951073",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

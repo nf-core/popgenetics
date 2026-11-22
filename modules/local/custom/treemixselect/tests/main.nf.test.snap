@@ -1,0 +1,135 @@
+{
+    "toy - three final runs, no sweep": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "toy",
+                        "m_source": "user"
+                    },
+                    "toy.likelihoods.tsv:md5,f4ee539f35fefb39960be9e74e3cee48"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "toy",
+                        "m_source": "user"
+                    },
+                    "toy.best.nwk:md5,48ea05e46c8ae7446d1a7b70e09f6c33"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "toy",
+                        "m_source": "user"
+                    },
+                    "toy.migration_edges.tsv:md5,9db8983c8c9f079dd5b956d21d46e500"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-15T02:18:10.181607117",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "toy - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.likelihoods.tsv:md5,ca7b33c40c1276bb1a9dbd32a67bc5c5"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.selection.json:md5,fa78515faf2f51923b3f8d0387b2f6c5"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.best.nwk:md5,7dfc3d1565cca060ec8768f2dcbf4294"
+                    ]
+                ],
+                "3": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.migration_edges.tsv:md5,f586286f90e3e48241529818c91cee1c"
+                    ]
+                ],
+                "4": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.best.llik:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "5": [
+                    "versions.yml:md5,d3bdee583b12649cab3f67de251a4cd3"
+                ],
+                "best": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.best.llik:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.selection.json:md5,fa78515faf2f51923b3f8d0387b2f6c5"
+                    ]
+                ],
+                "likelihoods": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.likelihoods.tsv:md5,ca7b33c40c1276bb1a9dbd32a67bc5c5"
+                    ]
+                ],
+                "migration_edges": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.migration_edges.tsv:md5,f586286f90e3e48241529818c91cee1c"
+                    ]
+                ],
+                "newick": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.best.nwk:md5,7dfc3d1565cca060ec8768f2dcbf4294"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,d3bdee583b12649cab3f67de251a4cd3"
+                ]
+            }
+        ],
+        "timestamp": "2026-11-15T02:18:16.008106728",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

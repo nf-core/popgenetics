@@ -1,0 +1,68 @@
+nextflow_pipeline {
+    name "Test TreeMix validation and skip behavior"
+    script "../main.nf"
+    config "./treemix.config"
+    tag "pipeline"
+    tag "treemix"
+
+    test("invalid root stops before TreeMix execution") {
+        when {
+            params {
+                def data = new File(baseDir.toString(), 'assets/test_data').absolutePath
+                def sheet = new File(java.nio.file.Files.createTempDirectory('popgenetics_treemix_gate').toFile(), 'samplesheet.csv')
+                sheet.text = "dataset,bed,bim,fam,popmap\n" +
+                    "toy,${data}/toy.bed,${data}/toy.bim,${data}/toy.fam,${data}/toy.popmap.tsv\n"
+                input = sheet.absolutePath
+                outdir = "$outputDir"
+                skip_genotype_qc = true
+                skip_ld_pruning = true
+                skip_pca = true
+                skip_admixture = true
+                skip_roh = true
+                skip_freq = false
+                skip_treemix = false
+                min_pop_size = 2
+                treemix_m = 0
+                treemix_root = 'NotPresent'
+            }
+        }
+        then {
+            assertAll(
+                { assert !workflow.success },
+                { assert new groovy.json.JsonSlurper().parse(new File(params.outdir.toString(), 'treemix/toy/input/toy.treemix_validate.json')).status == 'FAIL' },
+                { assert new File(params.outdir.toString(), 'treemix/toy/input/toy.treemix_validate.tsv').text.contains('root_not_found') },
+                { assert !new File(params.outdir.toString(), 'treemix/toy/final').exists() }
+            )
+        }
+    }
+
+    test("skip TreeMix permits skipped frequencies and pruning") {
+        when {
+            params {
+                def data = new File(baseDir.toString(), 'assets/test_data').absolutePath
+                def sheet = new File(java.nio.file.Files.createTempDirectory('popgenetics_treemix_gate').toFile(), 'samplesheet.csv')
+                sheet.text = "dataset,bed,bim,fam,popmap\n" +
+                    "toy,${data}/toy.bed,${data}/toy.bim,${data}/toy.fam,${data}/toy.popmap.tsv\n"
+                input = sheet.absolutePath
+                outdir = "$outputDir"
+                skip_genotype_qc = true
+                skip_ld_pruning = true
+                skip_pca = true
+                skip_admixture = true
+                skip_roh = true
+                skip_freq = true
+                skip_treemix = true
+                min_pop_size = 2
+                treemix_m = 0
+                treemix_root = 'NotPresent'
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match() },
+                { assert !new File(params.outdir.toString(), 'treemix').exists() }
+            )
+        }
+    }
+}

@@ -1,0 +1,150 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "treemix_migration"
+description: |
+  TreeMix with migration edges (simple mode): check the input, sweep m with free topology,
+  choose m with OptM (or use the m the user gives), run replicates at that m, pick the best
+  run by log-likelihood, and plot it.
+keywords:
+  - treemix
+  - optm
+  - migration
+  - admixture
+  - population tree
+components:
+  - custom/treemixvalidate
+  - treemix
+  - optm
+  - custom/treemixselect
+  - custom/treemixplot
+input:
+  - ch_treemix:
+      type: file
+      description: |
+        Structure: [ val(meta), path(treemix.gz) ]
+  - val_m:
+      type: integer
+      description: Use this m (no sweep, no OptM). null = OptM chooses m
+  - val_m_min:
+      type: integer
+      description: Smallest m in the sweep. null = 0 (TreeMix -m default)
+  - val_m_max:
+      type: integer
+      description: Largest m in the sweep. Required when val_m is null
+  - val_reps:
+      type: integer
+      description: Required. Runs at the final m, and sweep runs per m when bootstrap is off
+  - val_bootstrap:
+      type: integer
+      description: Sweep runs per m, each with -bootstrap. null = off
+  - val_seed:
+      type: integer
+      description: Base seed. null = TreeMix picks a seed per run (recorded)
+  - val_root:
+      type: string
+      description: Root population(s), the same as -root in ext.args. null = TreeMix places the root
+  - val_k:
+      type: integer
+      description: SNPs per block, the same as -k in ext.args. null = TreeMix default (1)
+  - val_optm_method:
+      type: string
+      description: OptM method. null = OptM default (Evanno)
+  - val_optm_thresh:
+      type: float
+      description: OptM thresh. null = OptM default (0.05)
+  - val_plotting_funcs:
+      type: file
+      description: TreeMix plotting_funcs.R. null = the copy in the TreeMix package
+  - val_drop_positive_llik:
+      type: boolean
+      description: |
+        LEGACY, not recommended. true = also leave sweep runs with a positive final
+        ln(likelihood) out of OptM (the filter of the original analysis). null/false =
+        keep them. Runs without a final "Exiting ln(likelihood)" line, with a different m,
+        or with a NaN/Inf value are always left out.
+output:
+  - treemix:
+      type: file
+      description: |
+        Structure: [ val(meta), path(treemix.gz) ]
+        Input file after the check passed
+  - validate_report:
+      type: file
+      description: |
+        Structure: [ val(meta), path(treemix_validate.tsv) ]
+  - validate_json:
+      type: file
+      description: |
+        Structure: [ val(meta), path(treemix_validate.json) ]
+  - m:
+      type: integer
+      description: |
+        Structure: [ val(meta), val(m), val(source) ]
+        The m used for the final runs; source is 'optm' or 'user'
+  - sweep_llik:
+      type: file
+      description: |
+        Structure: [ val(meta), path(llik) ]
+        One per sweep run (empty when val_m is set)
+  - optm_status:
+      type: file
+      description: |
+        Structure: [ val(meta), path(optm_status.json) ]
+  - optm_tsv:
+      type: file
+      description: |
+        Structure: [ val(meta), path(optm.tsv) ]
+  - optm_pdf:
+      type: file
+      description: |
+        Structure: [ val(meta), path(optm.pdf) ]
+  - final_llik:
+      type: file
+      description: |
+        Structure: [ val(meta), path(llik) ]
+        One per final run
+  - likelihoods:
+      type: file
+      description: |
+        Structure: [ val(meta), path(likelihoods.tsv) ]
+        stage, run, m, replicate, seed, ln_likelihood, is_best for every run
+  - selection:
+      type: file
+      description: |
+        Structure: [ val(meta), path(selection.json) ]
+  - newick:
+      type: file
+      description: |
+        Structure: [ val(meta), path(best.nwk) ]
+  - migration_edges:
+      type: file
+      description: |
+        Structure: [ val(meta), path(migration_edges.tsv) ]
+  - best:
+      type: file
+      description: |
+        Structure: [ val(meta), [ path(files) ] ]
+        All files of the best final run
+  - tree_pdf:
+      type: file
+      description: |
+        Structure: [ val(meta), path(tree.pdf) ]
+  - tree_png:
+      type: file
+      description: |
+        Structure: [ val(meta), path(tree.png) ]
+  - residuals_pdf:
+      type: file
+      description: |
+        Structure: [ val(meta), path(residuals.pdf) ]
+  - residuals_png:
+      type: file
+      description: |
+        Structure: [ val(meta), path(residuals.png) ]
+  - f:
+      type: file
+      description: |
+        Structure: [ val(meta), path(f.tsv) ]
+authors:
+  - "@NouraMalharbi"
+maintainers:
+  - "@NouraMalharbi"

@@ -1,0 +1,60 @@
+nextflow_pipeline {
+
+    name "Test pipeline with population allele frequencies"
+    script "../main.nf"
+    tag "pipeline"
+
+    // `-profile test` leaves the frequency branch off, because plink_simulated carries 200
+    // families of one animal each and so has nothing to stratify by. The genotypes are fine; only
+    // the grouping is missing, so this test supplies a population map and runs the same fileset
+    // through the whole pipeline with frequencies on.
+    //
+    // The samplesheet is written here rather than committed because nf-schema resolves a relative
+    // path in a samplesheet against the launch directory, not against the samplesheet, and
+    // nf-test launches each test from its own directory. A committed CSV therefore cannot point
+    // at a file inside this repository in a way that works on every machine.
+    test("-profile test with a population map, four populations of fifty") {
+
+        when {
+            params {
+                def remote = "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated"
+                def sheet = new File(java.nio.file.Files.createTempDirectory('popgenetics_freq_sheet').toFile(), 'samplesheet.csv')
+                sheet.text = "dataset,bed,bim,fam,popmap\n" +
+                    "plink_simulated,${remote}.bed,${remote}.bim,${remote}.fam,${baseDir}/assets/test_data/plink_simulated.popmap.tsv\n"
+                input        = sheet.absolutePath
+                outdir       = "$outputDir"
+                skip_freq    = false
+                skip_treemix = true
+                min_pop_size = 5
+            }
+        }
+
+        then {
+            def frq = file("${params.outdir}/freq/plink_simulated.freq.frq.strat")
+            def data = frq.readLines()[1..-1].collect { line -> line.split(/\s+/).findAll { field -> field } }
+            def sizes = file("${params.outdir}/population_map/plink_simulated.population_sizes.tsv").readLines()
+            // stable_name: All files + folders in ${params.outdir}/ with a stable name
+            def stable_name = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+            // stable_path: All files in ${params.outdir}/ with stable content
+            def stable_path = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
+            assertAll(
+                { assert workflow.success },
+                // the four populations of the supplied map, none of them below --min_pop_size
+                { assert data.collect { f -> f[2] }.unique().sort() == ['PopEast', 'PopNorth', 'PopSouth', 'PopWest'] },
+                { assert sizes.size() == 5 },
+                { assert sizes.findAll { line -> line.contains("\t50\t") }.size() == 4 },
+                // 220 variants survive this profile's QC, in each of 4 populations
+                { assert data.size() == 880 },
+                { assert data.collect { f -> f[1] }.unique().size() == 220 },
+                // plink_simulated has no missing calls, so every population observes all
+                // 100 chromosomes of its 50 animals at every variant
+                { assert data.every { f -> f[7] == '100' } },
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml"),
+                    stable_name,
+                    stable_path
+                ).match() }
+            )
+        }
+    }
+}

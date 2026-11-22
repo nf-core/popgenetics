@@ -1,0 +1,138 @@
+%%metro title: nf-core/popgenetics
+%%metro style: nfcore
+%%metro line: main | Genotype QC and TreeMix | #2db572
+%%metro line: pca | PCA | #2196F3
+%%metro line: admix | ADMIXTURE | #f5c542
+%%metro file: geno_in | PLINK bed/bim/fam
+%%metro dir: results_out | Results
+%% Report sits right of the TreeMix row. Left to auto-placement, it lands under the PCA/ADMIXTURE/ROH
+%% section and nf-metro 2.1.0 routes the three lines through the TreeMix stations (render aborts under --strict).
+%%metro grid: report | 4,1
+
+%% The map has one input, the PLINK fileset. A population map is a column of the samplesheet, not a
+%% separate input file, so it is not drawn as one; whether it is supplied or derived from the FID
+%% column shows in the popmap_derive station, which stays grey when a map was supplied.
+%% Live progress: each station is tied to the Nextflow process(es) it represents.
+%% Regexes match the fully-qualified process name.
+%%metro process: popmap_derive | ^(NFCORE_POPGENETICS:POPGENETICS:)?POPMAP_FROM_FAM$
+%%metro process: popmap_gate | ^(NFCORE_POPGENETICS:POPGENETICS:)?POPMAP_CHECK$
+%%metro process: qc_geno | (^|:)PLINK2_QC_GENO$
+%%metro process: qc_mind | (^|:)PLINK2_QC_MIND$
+%%metro process: qc_maf | (^|:)PLINK2_QC_MAF$
+%%metro process: qc_metrics | (^|:)QC_METRICS$
+%%metro process: qc_summary | (^|:)QC_SUMMARY$
+%%metro process: ld_prune | (^|:)PLINK_INDEPPAIRWISE$
+%%metro process: ld_extract | (^|:)PLINK_EXTRACT$
+%%metro process: pgen | (^|:)PLINK2_MAKEPGEN$
+%%metro process: pca | (^|:)PLINK2_PCA$
+%%metro process: pca_plot | (^|:)PLOT_PCA$
+%%metro process: admixture | (^|:)ADMIXTURE$
+%%metro process: admix_cv | (^|:)COLLECT_CV$
+%%metro process: roh | (^|:)PLINK_HOMOZYG$
+%%metro process: roh_summary | (^|:)ROH_SUMMARY$
+%%metro process: freq_minsize | (^|:)POPMAP_MIN_SIZE_FILTER$
+%%metro process: freq | (^|:)PLINK_FREQ$
+%%metro process: tm_prep | (^|:)CUSTOM_TREEMIXPREP$
+%%metro process: tm_validate | (^|:)CUSTOM_TREEMIXVALIDATE$
+%%metro process: tm_sweep | (^|:)TREEMIX_SWEEP$
+%%metro process: tm_optm | (^|:)OPTM$
+%%metro process: tm_final | (^|:)TREEMIX_FINAL$
+%%metro process: tm_select | (^|:)CUSTOM_TREEMIXSELECT$
+%%metro process: tm_plot | (^|:)CUSTOM_TREEMIXPLOT$
+%%metro process: multiqc | (^|:)MULTIQC$
+%%metro process: report | (^|:)POPGEN_REPORT$
+
+graph LR
+    subgraph inputs [Inputs and population check]
+        geno_in[ ]
+        popmap_derive[Popmap from FID]
+        popmap_gate[Population map check]
+
+        geno_in -->|main| popmap_derive
+        popmap_derive -->|main| popmap_gate
+    end
+
+    subgraph qc [Genotype QC]
+        qc_metrics[QC metrics]
+        qc_geno[SNP missingness]
+        qc_mind[Animal missingness]
+        qc_maf[Minor allele frequency]
+        qc_summary[QC summary]
+
+        qc_metrics -->|main| qc_geno
+        qc_geno -->|main| qc_mind
+        qc_mind -->|main| qc_maf
+        qc_maf -->|main| qc_summary
+    end
+
+    subgraph ld [LD pruning]
+        ld_prune[Find independent SNPs]
+        ld_extract[Extract pruned set]
+
+        ld_prune -->|main| ld_extract
+    end
+
+    subgraph structure [PCA, ADMIXTURE and ROH]
+        pgen[PLINK2 pgen]
+        pca[PCA]
+        pca_plot[PCA plots]
+        admixture[ADMIXTURE K sweep]
+        admix_cv[Cross-validation]
+        roh[ROH]
+        roh_summary[F_ROH summary]
+
+        pgen -->|pca| pca
+        pca -->|pca| pca_plot
+        admixture -->|admix| admix_cv
+        roh -->|main| roh_summary
+    end
+
+    subgraph treemix [Population frequencies and TreeMix]
+        %% Keep this section horizontal: as a sibling branch off LD pruning the
+        %% engine otherwise stacks it vertically and the map stops being a banner.
+        %%metro direction: LR
+        freq_minsize[Min population size]
+        freq[Allele frequencies]
+        tm_prep[TreeMix input]
+        tm_validate[Validate input]
+        tm_sweep[Migration sweep]
+        tm_optm[OptM best m]
+        tm_final[Final runs]
+        tm_select[Select best]
+        tm_plot[Plots]
+
+        freq_minsize -->|main| freq
+        freq -->|main| tm_prep
+        tm_prep -->|main| tm_validate
+        tm_validate -->|main| tm_sweep
+        tm_sweep -->|main| tm_optm
+        tm_optm -->|main| tm_final
+        tm_final -->|main| tm_select
+        tm_select -->|main| tm_plot
+    end
+
+    subgraph report [Report]
+        %% Three lines converge here. Entering from the left, with the direction stated
+        %% rather than inferred, is the only combination nf-metro 2.1.0 both renders and
+        %% accepts under --strict.
+        %%metro direction: LR
+        %%metro entry: left | main, pca, admix
+        multiqc[MultiQC]
+        report[Scientific report]
+        results_out[ ]
+
+        multiqc -->|main| report
+        report -->|main| results_out
+    end
+
+    %% Between sections
+    popmap_gate -->|main| qc_metrics
+    qc_maf -->|main| ld_prune
+    ld_extract -->|pca| pgen
+    ld_extract -->|admix| admixture
+    ld_extract -->|main| roh
+    ld_extract -->|main| freq_minsize
+    tm_plot -->|main| multiqc
+    pca_plot -->|pca| multiqc
+    admix_cv -->|admix| multiqc
+    roh_summary -->|main| multiqc

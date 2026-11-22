@@ -1,0 +1,53 @@
+{
+    "qc_missing - QC and populations ran; values match the fixture design": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "qc_missing"
+                    },
+                    "qc_missing.report_data.json:md5,22ce570e6f2b1a8f750694af5796b7c1"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-15T04:23:33.910435012",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "qc_missing"
+                    },
+                    "qc_missing.report_data.json:md5,bdff1236d0115429187b39a8b4c8b221"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-15T04:24:45.336009877",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "PCA and ADMIXTURE ran - values match the fixture design": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "qc_missing"
+                    },
+                    "qc_missing.report_data.json:md5,1c7b9c88781b48131d3984e1544ef6ee"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-22T04:47:41.183261949",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

@@ -1,0 +1,206 @@
+// Regression tests for treemixFinalLlik(text, expected_m, drop_positive): the check that decides
+// which TreeMix sweep runs OptM may use. Only the final "Exiting ln(likelihood)" line counts.
+nextflow_function {
+
+    name "Test function treemixFinalLlik"
+    script "../main.nf"
+    function "treemixFinalLlik"
+
+    tag "subworkflows"
+    tag "subworkflows/treemix_migration"
+    tag "treemix_llik"
+
+    test("positive value is kept by default") {
+        when {
+            function {
+                """
+                input[0] = 'Starting ln(likelihood) with 1 migration events: 90.2\\nExiting ln(likelihood) with 1 migration events: 106.605 \\n'
+                input[1] = 1
+                input[2] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.usable == true },
+                { assert function.result.value == 106.605 },
+                { assert function.result.reason == null }
+            )
+        }
+    }
+
+    test("positive value is dropped by the legacy filter") {
+        when {
+            function {
+                """
+                input[0] = 'Exiting ln(likelihood) with 8 migration events: 818.56\\n'
+                input[1] = 8
+                input[2] = true
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.usable == false },
+                { assert function.result.value == 818.56 },
+                { assert function.result.reason.contains('positive') }
+            )
+        }
+    }
+
+    test("negative value is kept, with and without the legacy filter") {
+        when {
+            function {
+                """
+                input[0] = 'Exiting ln(likelihood) with 1 migration events: -1456.51\\n'
+                input[1] = 1
+                input[2] = true
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.usable == true },
+                { assert function.result.value == -1456.51 }
+            )
+        }
+    }
+
+    test("NaN final value is dropped") {
+        when {
+            function {
+                """
+                input[0] = 'Exiting ln(likelihood) with 2 migration events: -nan\\n'
+                input[1] = 2
+                input[2] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.usable == false },
+                { assert function.result.value == null },
+                { assert function.result.reason.contains('not a finite number') }
+            )
+        }
+    }
+
+    test("Inf final value is dropped") {
+        when {
+            function {
+                """
+                input[0] = 'Exiting ln(likelihood) with 2 migration events: inf\\n'
+                input[1] = 2
+                input[2] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.usable == false },
+                { assert function.result.reason.contains('not a finite number') }
+            )
+        }
+    }
+
+    test("NaN in an earlier line does not drop a run with a valid final value") {
+        when {
+            function {
+                """
+                input[0] = 'Starting ln(likelihood) with 0 migration events: nan\\nExiting ln(likelihood) with 0 migration events: -44.6\\n'
+                input[1] = 0
+                input[2] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.usable == true },
+                { assert function.result.value == -44.6 }
+            )
+        }
+    }
+
+    test("missing final line means TreeMix did not finish") {
+        when {
+            function {
+                """
+                input[0] = 'Starting ln(likelihood) with 3 migration events: 12.5\\n'
+                input[1] = 3
+                input[2] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.usable == false },
+                { assert function.result.value == null },
+                { assert function.result.reason.contains('did not finish') }
+            )
+        }
+    }
+
+    test("empty file means TreeMix did not finish") {
+        when {
+            function {
+                """
+                input[0] = ''
+                input[1] = 0
+                input[2] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.usable == false },
+                { assert function.result.reason.contains('did not finish') }
+            )
+        }
+    }
+
+    test("non-numeric final value is dropped") {
+        when {
+            function {
+                """
+                input[0] = 'Exiting ln(likelihood) with 1 migration events: abc\\n'
+                input[1] = 1
+                input[2] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.usable == false },
+                { assert function.result.reason.contains('not a number') }
+            )
+        }
+    }
+
+    test("final line for a different m is dropped") {
+        when {
+            function {
+                """
+                input[0] = 'Exiting ln(likelihood) with 2 migration events: -10.0\\n'
+                input[1] = 3
+                input[2] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.usable == false },
+                { assert function.result.reason.contains('the run asked for 3') }
+            )
+        }
+    }
+}

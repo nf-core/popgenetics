@@ -1,0 +1,149 @@
+{
+    "toy - frq.strat - keep-missing writes 0,0": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix.gz:md5,37a102c508b67715590725619a3eee28"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_prep.json:md5,ece8fe95031cea0518718df11f7f9c70"
+                    ]
+                ],
+                "2": [
+                    "versions.yml:md5,b847edf370f2daa9fa9fa3d2023bbfe2"
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_prep.json:md5,ece8fe95031cea0518718df11f7f9c70"
+                    ]
+                ],
+                "treemix": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix.gz:md5,37a102c508b67715590725619a3eee28"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,b847edf370f2daa9fa9fa3d2023bbfe2"
+                ]
+            }
+        ],
+        "timestamp": "2026-11-15T02:17:58.478319253",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "toy - frq.strat - default drops SNPs with a population without data": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix.gz:md5,a63eacc117bee38316efd4d91b9ae9c9"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_prep.json:md5,c0737b015651e2c09248d51e3c030164"
+                    ]
+                ],
+                "2": [
+                    "versions.yml:md5,b847edf370f2daa9fa9fa3d2023bbfe2"
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_prep.json:md5,c0737b015651e2c09248d51e3c030164"
+                    ]
+                ],
+                "treemix": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix.gz:md5,a63eacc117bee38316efd4d91b9ae9c9"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,b847edf370f2daa9fa9fa3d2023bbfe2"
+                ]
+            }
+        ],
+        "timestamp": "2026-11-15T02:17:52.381647375",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "toy - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_prep.json:md5,fa78515faf2f51923b3f8d0387b2f6c5"
+                    ]
+                ],
+                "2": [
+                    "versions.yml:md5,b847edf370f2daa9fa9fa3d2023bbfe2"
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_prep.json:md5,fa78515faf2f51923b3f8d0387b2f6c5"
+                    ]
+                ],
+                "treemix": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,b847edf370f2daa9fa9fa3d2023bbfe2"
+                ]
+            }
+        ],
+        "timestamp": "2026-11-15T02:18:03.938581018",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

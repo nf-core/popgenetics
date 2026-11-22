@@ -1,0 +1,77 @@
+name: plot_pca
+description: Generate PNG PCA plots labelled by POP and k-means cluster, plus a scree plot.
+keywords: [pca, plot, population, k-means]
+tools:
+  - scikit-learn:
+      description: K-means clustering on standardized selected principal components.
+      homepage: https://scikit-learn.org/
+      licence: [BSD-3-Clause]
+  - matplotlib:
+      description: PNG scatter and scree plots using the headless Agg backend.
+      homepage: https://matplotlib.org/
+      licence: [PSF-2.0]
+input:
+  - meta:
+      type: map
+      description: Existing dataset metadata.
+  - eigenvec:
+      type: file
+      description: PLINK principal component scores with FID and IID.
+      pattern: "*.eigenvec"
+  - eigenval:
+      type: file
+      description: One eigenvalue for each computed PC.
+      pattern: "*.eigenval"
+  - popmap:
+      type: file
+      description: Checked FID IID POP map before population-size filtering.
+  - pairs:
+      type: list
+      description: User-selected PC pairs such as 1-2 and 2-3.
+  - clusters:
+      type: integer
+      description: User-selected k-means K, at least two.
+  - plot_script:
+      type: file
+      description: Packaged plotting script staged into the task.
+  - plot_3d:
+      type: boolean
+      description: Whether to add population and cluster 3D PNGs.
+  - pcs_3d:
+      type: list
+      description: Three PC numbers for the 3D axes, in x/y/z order.
+output:
+  - plots:
+      type: file
+      description: Population and cluster scatter PNGs and scree PNG.
+      pattern: "plots/*.png"
+  - variance:
+      type: file
+      description: Supplied eigenvalues and variance percentages.
+      pattern: "plots/*_variance.tsv"
+  - samples:
+      type: file
+      description: FID, IID, PC scores, POP and cluster assignments.
+      pattern: "plots/*_samples_with_PCs_and_clusters.tsv"
+  - cluster_counts:
+      type: file
+      description: Sample counts per cluster.
+      pattern: "plots/*_cluster_counts.tsv"
+  - clustering:
+      type: file
+      description: Selected PCs, scaling, K, random seed and initialization count.
+      pattern: "plots/*_clustering.tsv"
+  - population_colours:
+      type: file
+      description: POP-to-hex-colour mapping.
+      pattern: "pipeline_info/*_population_colours.tsv"
+  - cluster_colours:
+      type: file
+      description: Cluster-to-hex-colour mapping.
+      pattern: "pipeline_info/*_cluster_colours.tsv"
+  - versions:
+      type: file
+      description: Plotting software versions, collected by the pipeline versions topic.
+      pattern: versions.yml
+authors: ["@NouraMalharbi"]
+maintainers: ["@NouraMalharbi"]

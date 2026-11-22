@@ -1,0 +1,193 @@
+nextflow_workflow {
+
+    name "Test Subworkflow TREEMIX_MIGRATION"
+    script "../main.nf"
+    workflow "TREEMIX_MIGRATION"
+    config "./nextflow.config"
+
+    tag "subworkflows"
+    tag "subworkflows_nfcore"
+    tag "subworkflows/treemix_migration"
+    tag "custom/treemixvalidate"
+    tag "treemix"
+    tag "optm"
+    tag "custom/treemixselect"
+    tag "custom/treemixplot"
+
+    // Order of the inputs:
+    //  0 treemix  1 m  2 m_min  3 m_max  4 reps  5 bootstrap  6 seed  7 root  8 k
+    //  9 optm_method  10 optm_thresh  11 plotting_funcs  12 drop_positive_llik
+
+    test("toy - OptM chooses m (sweep m 0..3, 3 bootstrap runs per m)") {
+        when {
+            params {
+                treemix_root = 'PopA'
+                treemix_k    = 10
+            }
+            workflow {
+                """
+                input[0]  = channel.of([ [ id:'toy' ], file("$baseDir/assets/test_data/toy.treemix.gz", checkIfExists: true) ])
+                input[1]  = null
+                input[2]  = 0
+                input[3]  = 3
+                input[4]  = 3
+                input[5]  = 3
+                input[6]  = 1000
+                input[7]  = 'PopA'
+                input[8]  = 10
+                input[9]  = null
+                input[10] = null
+                input[11] = null
+                input[12] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.sweep_llik.size() == 12 },
+                { assert workflow.out.final_llik.size() == 3 },
+                { assert workflow.out.m[0][2] == 'optm' },
+                { assert path(workflow.out.selection[0][1]).json.m_source == 'optm' },
+                { assert path(workflow.out.likelihoods[0][1]).readLines().size() == 1 + 12 + 3 },
+                { assert workflow.out.tree_pdf.size() == 1 }
+            )
+        }
+    }
+
+    test("toy - treemix_m given (no sweep, no OptM)") {
+        when {
+            params {
+                treemix_root = 'PopA'
+                treemix_k    = 10
+            }
+            workflow {
+                """
+                input[0]  = channel.of([ [ id:'toy' ], file("$baseDir/assets/test_data/toy.treemix.gz", checkIfExists: true) ])
+                input[1]  = 1
+                input[2]  = null
+                input[3]  = null
+                input[4]  = 3
+                input[5]  = null
+                input[6]  = 2000
+                input[7]  = 'PopA'
+                input[8]  = 10
+                input[9]  = null
+                input[10] = null
+                input[11] = null
+                input[12] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.sweep_llik.size() == 0 },
+                { assert workflow.out.optm_status.size() == 0 },
+                { assert workflow.out.final_llik.size() == 3 },
+                { assert workflow.out.m[0][1] == 1 },
+                { assert workflow.out.m[0][2] == 'user' },
+                { assert snapshot(workflow.out.final_llik, workflow.out.newick).match() }
+            )
+        }
+    }
+
+    test("toy - root not in the file - stops at the input check") {
+        when {
+            params {
+                treemix_root = 'PopZ'
+                treemix_k    = null
+            }
+            workflow {
+                """
+                input[0]  = channel.of([ [ id:'toy' ], file("$baseDir/assets/test_data/toy.treemix.gz", checkIfExists: true) ])
+                input[1]  = 1
+                input[2]  = null
+                input[3]  = null
+                input[4]  = 2
+                input[5]  = null
+                input[6]  = null
+                input[7]  = 'PopZ'
+                input[8]  = null
+                input[9]  = null
+                input[10] = null
+                input[11] = null
+                input[12] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.errorReport.contains('root_not_found') }
+            )
+        }
+    }
+
+    test("toy - legacy treemix_drop_positive_llik drops every (positive) sweep run and stops") {
+        when {
+            params {
+                treemix_root = 'PopA'
+                treemix_k    = 10
+            }
+            workflow {
+                """
+                input[0]  = channel.of([ [ id:'toy' ], file("$baseDir/assets/test_data/toy.treemix.gz", checkIfExists: true) ])
+                input[1]  = null
+                input[2]  = 0
+                input[3]  = 1
+                input[4]  = 2
+                input[5]  = 2
+                input[6]  = 1000
+                input[7]  = 'PopA'
+                input[8]  = 10
+                input[9]  = null
+                input[10] = null
+                input[11] = null
+                input[12] = true
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.stdout.any { line -> line.contains("no sweep run is usable for OptM") && line.contains("is positive (legacy treemix_drop_positive_llik filter)") } },
+                { assert workflow.out.final_llik.size() == 0 }
+            )
+        }
+    }
+
+    test("toy - stub") {
+        options "-stub"
+        when {
+            params {
+                treemix_root = null
+                treemix_k    = null
+            }
+            workflow {
+                """
+                input[0]  = channel.of([ [ id:'toy' ], file("$baseDir/assets/test_data/toy.treemix.gz", checkIfExists: true) ])
+                input[1]  = null
+                input[2]  = 0
+                input[3]  = 2
+                input[4]  = 2
+                input[5]  = 2
+                input[6]  = null
+                input[7]  = null
+                input[8]  = null
+                input[9]  = null
+                input[10] = null
+                input[11] = null
+                input[12] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.sweep_llik.size() == 6 },
+                { assert workflow.out.final_llik.size() == 2 }
+            )
+        }
+    }
+}

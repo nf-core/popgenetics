@@ -1,0 +1,51 @@
+name: collect_cv
+description: |
+  Parse the cross-validation error out of the per-K ADMIXTURE logs and write one table per
+  dataset. Depends on the local patch to `modules/nf-core/admixture`, which captures the stdout
+  that carries the CV error.
+keywords:
+  - admixture
+  - cross-validation
+  - population structure
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+    - logs:
+        type: file
+        description: Every ADMIXTURE log for one dataset, one per K
+        pattern: "*.log"
+output:
+  cv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+      - "*_cv_errors.tsv":
+          type: file
+          description: "Two columns, `K` and `CV_Error`, with a header, sorted by K"
+          pattern: "*_cv_errors.tsv"
+  raw:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+      - "*_cv_raw.txt":
+          type: file
+          description: The matching `CV error` lines exactly as ADMIXTURE printed them
+          pattern: "*_cv_raw.txt"
+  versions_coreutils:
+    - - process:
+          type: string
+          description: Process name
+      - tool:
+          type: string
+          description: Tool name
+      - version:
+          type: string
+          description: Tool version
+authors:
+  - "@malghuraybi"
+maintainers:
+  - "@malghuraybi"

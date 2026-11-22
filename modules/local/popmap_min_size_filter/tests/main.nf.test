@@ -1,0 +1,117 @@
+nextflow_process {
+
+    name "Test Process POPMAP_MIN_SIZE_FILTER"
+    script "../main.nf"
+    process "POPMAP_MIN_SIZE_FILTER"
+
+    tag "modules"
+    tag "modules_local"
+    tag "popmap_min_size_filter"
+
+    // The inputs are the within and keep files that the population QC step writes. They are built
+    // here rather than committed, so this test adds no test data of its own.
+    test("drops populations below the threshold from both files") {
+        when {
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('popmap_filter').toFile()
+                def within = new File(dir, 'ds.treemix_within.txt')
+                def keep   = new File(dir, 'ds.treemix_keep.txt')
+                def rows = []
+                (1..6).each { i -> rows << "FAM_PopA PopA_0\${i} PopA" }
+                (1..3).each { i -> rows << "FAM_PopB PopB_0\${i} PopB" }
+                (1..2).each { i -> rows << "FAM_PopC PopC_0\${i} PopC" }
+                within.text = rows.join('\\n') + '\\n'
+                keep.text   = rows.collect { r -> r.split(' ')[0..1].join(' ') }.join('\\n') + '\\n'
+                input[0] = channel.of([ [ id:'ds' ], file(within.absolutePath), file(keep.absolutePath) ])
+                input[1] = 3
+                """
+            }
+        }
+        then {
+            def within = path(process.out.within[0][1]).readLines()
+            def keep   = path(process.out.keep[0][1]).readLines()
+            def report = path(process.out.report[0][1]).readLines()
+            assertAll(
+                { assert process.success },
+                // PopA (6) and PopB (3) reach a threshold of 3; PopC (2) does not
+                { assert within.size() == 9 },
+                { assert within.every { line -> line.split(' ')[2] in ['PopA', 'PopB'] } },
+                // the keep file must describe exactly the animals left in the within file
+                { assert keep.size() == within.size() },
+                { assert keep == within.collect { line -> line.split(' ')[0..1].join(' ') } },
+                { assert report[0] == 'POP\tn_animals\tstatus' },
+                { assert report.contains('PopA\t6\tretained') },
+                { assert report.contains('PopB\t3\tretained') },
+                { assert report.contains('PopC\t2\tdropped') },
+                { assert snapshot(process.out.within, process.out.keep, process.out.report).match() }
+            )
+        }
+    }
+
+    test("within and keep listing different animals - fails") {
+        when {
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('popmap_filter_mismatch').toFile()
+                def within = new File(dir, 'ds.treemix_within.txt')
+                def keep   = new File(dir, 'ds.treemix_keep.txt')
+                within.text = 'FAM_PopA PopA_01 PopA\\nFAM_PopA PopA_02 PopA\\n'
+                keep.text   = 'FAM_PopA PopA_01\\n'
+                input[0] = channel.of([ [ id:'ds' ], file(within.absolutePath), file(keep.absolutePath) ])
+                input[1] = 2
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains('do not list the same animals') }
+            )
+        }
+    }
+
+    test("threshold no population can reach - fails") {
+        when {
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('popmap_filter_high').toFile()
+                def within = new File(dir, 'ds.treemix_within.txt')
+                def keep   = new File(dir, 'ds.treemix_keep.txt')
+                within.text = 'FAM_PopA PopA_01 PopA\\nFAM_PopA PopA_02 PopA\\n'
+                keep.text   = 'FAM_PopA PopA_01\\nFAM_PopA PopA_02\\n'
+                input[0] = channel.of([ [ id:'ds' ], file(within.absolutePath), file(keep.absolutePath) ])
+                input[1] = 50
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains('no population has at least 50 animals') }
+            )
+        }
+    }
+
+    test("min_pop_size below 2 - fails") {
+        when {
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('popmap_filter_low').toFile()
+                def within = new File(dir, 'ds.treemix_within.txt')
+                def keep   = new File(dir, 'ds.treemix_keep.txt')
+                within.text = 'FAM_PopA PopA_01 PopA\\nFAM_PopA PopA_02 PopA\\n'
+                keep.text   = 'FAM_PopA PopA_01\\nFAM_PopA PopA_02\\n'
+                input[0] = channel.of([ [ id:'ds' ], file(within.absolutePath), file(keep.absolutePath) ])
+                input[1] = 1
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains('it must be 2 or more') }
+            )
+        }
+    }
+}

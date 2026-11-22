@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: custom_treemixprep
+description: "Convert PLINK 1.9 .frq.strat output into a TreeMix allele-count file, keeping SNPs in genomic order"
+keywords: [treemix, allele counts, plink, frq.strat, conversion]
+tools:
+  - python:
+      description: Python programming language (standard library only)
+      homepage: "https://www.python.org"
+      documentation: "https://docs.python.org/3/"
+      licence: [PSF-2.0]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information
+          e.g. [ id:'cohort_a' ]
+    - frq_strat:
+        type: file
+        description: PLINK 1.9 plink --freq --within output
+        pattern: "*.frq.strat"
+        ontologies: []
+output:
+  treemix:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.treemix.gz":
+          type: file
+          description: "TreeMix input: header of sorted populations, then one line per SNP with count_A2,count_A1 per population"
+          pattern: "*.treemix.gz"
+          ontologies:
+            - edam: "http://edamontology.org/format_3989"
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.treemix_prep.json":
+          type: file
+          description: "Counts of SNPs read, written and dropped, and the settings used"
+          pattern: "*.treemix_prep.json"
+          ontologies:
+            - edam: "http://edamontology.org/format_3464"
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+authors:
+  - "@NouraMalharbi"
+maintainers:
+  - "@NouraMalharbi"

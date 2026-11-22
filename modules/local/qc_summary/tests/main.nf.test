@@ -1,0 +1,152 @@
+nextflow_process {
+
+    name "Test Process QC_SUMMARY"
+    script "../main.nf"
+    process "QC_SUMMARY"
+
+    tag "modules"
+    tag "modules_local"
+    tag "qc_summary"
+
+    // The filesets are written inline rather than taken from assets/test_data, because what is
+    // under test is the counting and the delta arithmetic, not any particular fixture. Writing
+    // them here means the expected numbers are visible next to the assertions.
+    test("counts every stage and both prune lists") {
+        when {
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('qc_summary_ok').toFile()
+                def fileset = { String name, int variants, int animals ->
+                    new File(dir, "\${name}.bim").text =
+                        (1..variants).collect { i -> "1\\tsnp\${i}\\t0\\t\${i}\\tA\\tG" }.join('\\n') + '\\n'
+                    new File(dir, "\${name}.fam").text =
+                        (1..animals).collect { i -> "pop1\\tsample\${i}\\t0\\t0\\t2\\t-9" }.join('\\n') + '\\n'
+                    return [ file(new File(dir, "\${name}.bim").absolutePath),
+                             file(new File(dir, "\${name}.fam").absolutePath) ]
+                }
+                def raw    = fileset('cohort_a',           100, 50)
+                def maf    = fileset('cohort_a.qc',         80, 45)
+                def pruned = fileset('cohort_a.pruned',     30, 45)
+
+                new File(dir, 'cohort_a.ld.prune.in').text  = (1..30).collect { i -> "snp\${i}" }.join('\\n') + '\\n'
+                new File(dir, 'cohort_a.ld.prune.out').text = (1..50).collect { i -> "snp\${i}" }.join('\\n') + '\\n'
+
+                input[0] = channel.of([
+                    [ id:'cohort_a' ],
+                    [ 'raw', 'maf', 'ld_pruned' ],
+                    [ raw[0], maf[0], pruned[0] ],
+                    [ raw[1], maf[1], pruned[1] ],
+                    [ file(new File(dir, 'cohort_a.ld.prune.in').absolutePath),
+                      file(new File(dir, 'cohort_a.ld.prune.out').absolutePath) ]
+                ])
+                """
+            }
+        }
+        then {
+            def lines = path(process.out.summary[0][1]).readLines()
+            def rows  = lines.findAll { line -> !line.startsWith('#') }
+                             .drop(1)
+                             .collectEntries { line -> def f = line.split('\t'); [ (f[0]): f ] }
+            assertAll(
+                { assert process.success },
+
+                // the comment header carries the dataset and the options that produced the counts
+                { assert lines[1] == '# dataset\tcohort_a' },
+
+                // counts straight off the filesets
+                { assert rows['raw'][2]  == '100' && rows['raw'][3]  == '50' },
+                { assert rows['maf'][2]  == '80'  && rows['maf'][3]  == '45' },
+
+                // deltas are relative to the row above, never to the raw fileset
+                { assert rows['raw'][4] == 'NA' && rows['raw'][5] == 'NA' },
+                { assert rows['maf'][4] == '20' && rows['maf'][5] == '5'  },
+                { assert rows['ld_pruned'][4] == '50' && rows['ld_pruned'][5] == '0' },
+
+                // the prune lists are counted but carry no animal count or delta
+                { assert rows['ld_prune_in'][2]  == '30' && rows['ld_prune_in'][3]  == 'NA' },
+                { assert rows['ld_prune_out'][2] == '50' },
+
+                { assert snapshot(process.out.summary).match() }
+            )
+        }
+    }
+
+    test("no prune lists - the table stops at the last fileset") {
+        when {
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('qc_summary_noprune').toFile()
+                new File(dir, 'cohort_b.bim').text = "1\\tsnp1\\t0\\t1\\tA\\tG\\n1\\tsnp2\\t0\\t2\\tA\\tG\\n"
+                new File(dir, 'cohort_b.fam').text = "pop1\\tsample1\\t0\\t0\\t2\\t-9\\n"
+                input[0] = channel.of([
+                    [ id:'cohort_b' ],
+                    [ 'raw' ],
+                    [ file(new File(dir, 'cohort_b.bim').absolutePath) ],
+                    [ file(new File(dir, 'cohort_b.fam').absolutePath) ],
+                    []
+                ])
+                """
+            }
+        }
+        then {
+            def rows = path(process.out.summary[0][1]).readLines().findAll { line -> !line.startsWith('#') }
+            assertAll(
+                { assert process.success },
+                // header plus exactly one data row
+                { assert rows.size() == 2 },
+                { assert rows[1].startsWith('raw\tcohort_b\t2\t1\tNA\tNA') }
+            )
+        }
+    }
+
+    test("more stage labels than filesets - fails with a readable message") {
+        when {
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('qc_summary_bad').toFile()
+                new File(dir, 'cohort_c.bim').text = "1\\tsnp1\\t0\\t1\\tA\\tG\\n"
+                new File(dir, 'cohort_c.fam').text = "pop1\\tsample1\\t0\\t0\\t2\\t-9\\n"
+                input[0] = channel.of([
+                    [ id:'cohort_c' ],
+                    [ 'raw', 'maf' ],
+                    [ file(new File(dir, 'cohort_c.bim').absolutePath) ],
+                    [ file(new File(dir, 'cohort_c.fam').absolutePath) ],
+                    []
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains('stage labels for') }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('qc_summary_stub').toFile()
+                new File(dir, 'cohort_d.bim').text = "1\\tsnp1\\t0\\t1\\tA\\tG\\n"
+                new File(dir, 'cohort_d.fam').text = "pop1\\tsample1\\t0\\t0\\t2\\t-9\\n"
+                input[0] = channel.of([
+                    [ id:'cohort_d' ],
+                    [ 'raw' ],
+                    [ file(new File(dir, 'cohort_d.bim').absolutePath) ],
+                    [ file(new File(dir, 'cohort_d.fam').absolutePath) ],
+                    []
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.summary).match('stub') }
+            )
+        }
+    }
+}

@@ -100,32 +100,35 @@ workflow PIPELINE_INITIALISATION {
     )
 
     //
-    // Create channel from input file provided through params.input
+    // Reject analysis selections and parameter combinations that cannot be satisfied
+    //
+    validateAnalysisSelection()
+
+    //
+    // Create channel from the samplesheet provided through params.input
+    //
+    // One samplesheet row is one genotype dataset, not one sample: every analysis in this
+    // pipeline consumes a whole PLINK fileset. `meta.panel` records which derived fileset a
+    // channel item holds, so that panels of the same dataset never collide on output.
     //
 
-    channel
+    ch_samplesheet = channel
         .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map {
-            meta, fastq_1, fastq_2 ->
-                if (!fastq_2) {
-                    return [ meta.id, meta + [ single_end:true ], [ fastq_1 ] ]
-                } else {
-                    return [ meta.id, meta + [ single_end:false ], [ fastq_1, fastq_2 ] ]
-                }
+        .map { meta, bed, bim, fam, popmap ->
+            validateGenotypeFileset(meta, bed, bim, fam)
+            [ meta + [ panel: 'raw', popmap: popmap ? true : false ], bed, bim, fam, popmap ?: [] ]
         }
-        .groupTuple()
-        .map { samplesheet ->
-            validateInputSamplesheet(samplesheet)
-        }
-        .map {
-            meta, fastqs ->
-                return [ meta, fastqs.flatten() ]
-        }
-        .set { ch_samplesheet }
+
+    ch_genotypes = ch_samplesheet.map { meta, bed, bim, fam, _popmap -> [ meta, bed, bim, fam ] }
+
+    // Datasets that carry a population map pass it on; the others get an empty slot and their
+    // populations are derived from the FID column of the .fam further down the pipeline.
+    ch_popmap = ch_samplesheet.map { meta, _bed, _bim, _fam, popmap -> [ meta, popmap ] }
 
     emit:
-    samplesheet = ch_samplesheet
-    versions    = ch_versions
+    genotypes = ch_genotypes
+    popmap    = ch_popmap
+    versions  = ch_versions
 }
 
 /*
@@ -180,18 +183,51 @@ workflow PIPELINE_COMPLETION {
 */
 
 //
-// Validate channels from input samplesheet
+// Validate one samplesheet row: the three members of a PLINK 1 binary fileset must share a basename
 //
-def validateInputSamplesheet(input) {
-    def (metas, fastqs) = input[1..2]
-
-    // Check that multiple runs of the same sample are of the same datatype i.e. single-end / paired-end
-    def endedness_ok = metas.collect{ meta -> meta.single_end }.unique().size == 1
-    if (!endedness_ok) {
-        error("Please check input samplesheet -> Multiple runs of a sample must be of the same datatype i.e. single-end or paired-end: ${metas[0].id}")
+// plink2 reconstructs a `--bfile` prefix from the name of the staged genotype file, so a fileset
+// whose members have different basenames is silently unusable for the QC steps.
+//
+def validateGenotypeFileset(meta, bed, bim, fam) {
+    def basenames = [ bed, bim, fam ].collect { member -> member.getBaseName() }.unique()
+    if (basenames.size() != 1) {
+        error("Please check input samplesheet -> the bed, bim and fam files of dataset '${meta.id}' must share a basename, found: ${basenames.join(', ')}")
     }
 
-    return [ metas[0], fastqs ]
+    return [ meta, bed, bim, fam ]
+}
+
+//
+// Validate parameter combinations that the analysis graph cannot satisfy
+//
+def validateAnalysisSelection() {
+    // chr_include is applied inside the genotype-QC filters, so with QC skipped it would be
+    // silently ignored.
+    if (params.chr_include && params.skip_genotype_qc) {
+        error("--chr_include is applied during genotype QC, so it cannot be combined with --skip_genotype_qc. Drop one of them.")
+    }
+
+    if (!params.skip_treemix && params.skip_freq) {
+        error("TreeMix is built from the population-stratified allele frequencies, so --skip_freq cannot be combined with TreeMix. Add --skip_treemix, or drop --skip_freq.")
+    }
+
+    if (!params.skip_roh && !params.roh_genome_mb) {
+        error("Runs of homozygosity need a genome length for F_ROH, which has no species-independent default. Set --roh_genome_mb, or add --skip_roh.")
+    }
+
+    if (params.admixture_k_min > params.admixture_k_max) {
+        error("--admixture_k_min (${params.admixture_k_min}) cannot be larger than --admixture_k_max (${params.admixture_k_max}).")
+    }
+
+    if (!params.skip_treemix && params.treemix_m == null && params.treemix_m_min > params.treemix_m_max) {
+        error("--treemix_m_min (${params.treemix_m_min}) cannot be larger than --treemix_m_max (${params.treemix_m_max}).")
+    }
+
+    // The population QC step excludes populations with fewer than two animals when it writes the
+    // TreeMix inputs, so a smaller threshold here could never take effect.
+    if (params.min_pop_size < 2) {
+        error("--min_pop_size (${params.min_pop_size}) cannot be smaller than 2: a population needs at least two animals for a population-level allele frequency, and the population QC step enforces that floor regardless.")
+    }
 }
 //
 // Generate methods description for MultiQC

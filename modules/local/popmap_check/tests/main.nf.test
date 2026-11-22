@@ -1,0 +1,150 @@
+nextflow_process {
+
+    name "Test Process POPMAP_CHECK"
+    script "../main.nf"
+    process "POPMAP_CHECK"
+
+    tag "modules"
+    tag "modules_local"
+    tag "popmap_check"
+
+    // toy.popmap.tsv and toy_bad.popmap.tsv were built to exercise this module: the good one
+    // carries a header, one animal that is not in the .fam and one population of a single
+    // animal; the bad one is missing an animal, lists another twice and names a population
+    // 'PopC/1'. The expected statuses below were confirmed by running the template directly on
+    // both files.
+
+    test("toy - a good popmap, with a header and one animal outside the fam") {
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'toy' ],
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.popmap.tsv", checkIfExists: true)
+                ])
+                input[1] = false
+                """
+            }
+        }
+        then {
+            def summary = new groovy.json.JsonSlurper().parseText(path(process.out.json[0][1]).text)
+            def within  = path(process.out.within[0][1]).readLines()
+            def keep    = path(process.out.keep[0][1]).readLines()
+            def sizes   = path(process.out.population_sizes[0][1]).readLines()
+            assertAll(
+                { assert process.success },
+                // WARN, not FAIL: neither an extra animal nor a one-animal population is fatal
+                { assert summary.status == 'WARN' },
+                { assert summary.n_stop == 0 },
+                { assert summary.n_animals_fam == 37 },
+                { assert summary.n_animals_popmap == 38 },
+                { assert summary.n_animals_not_in_fam == 1 },
+                { assert summary.n_populations == 7 },
+                // PopF has one animal, so it cannot carry a population-level frequency
+                { assert summary.populations_treemix == ['PopA', 'PopB', 'PopC', 'PopD', 'PopE', 'PopG'] },
+                { assert summary.populations_excluded_treemix == ['PopF'] },
+                // 6 populations of 6 animals reach the floor of two
+                { assert within.size() == 36 },
+                { assert keep.size() == 36 },
+                { assert within.every { line -> line.split(/\s+/).size() == 3 } },
+                { assert keep.every { line -> line.split(/\s+/).size() == 2 } },
+                // the within file carries no header, because --within reads every line as data
+                { assert !within[0].startsWith('#') },
+                // one row per population of the .fam, plus a header
+                { assert sizes.size() == 8 },
+                { assert snapshot(process.out.popmap_qc, process.out.within, process.out.keep,
+                                  process.out.population_sizes, process.out.report).match() }
+            )
+        }
+    }
+
+    test("toy - a bad popmap fails the check without failing the task") {
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'toy' ],
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy_bad.popmap.tsv", checkIfExists: true)
+                ])
+                input[1] = false
+                """
+            }
+        }
+        then {
+            def summary = new groovy.json.JsonSlurper().parseText(path(process.out.json[0][1]).text)
+            def report  = path(process.out.report[0][1]).readLines()
+            assertAll(
+                // The task must succeed so that the report is published. The caller reads the
+                // status and stops the run; that gate is tested in the subworkflow.
+                { assert process.success },
+                { assert summary.status == 'FAIL' },
+                { assert summary.n_stop == 3 },
+                { assert summary.message.contains('animal_missing') },
+                { assert summary.message.contains('duplicate_animal') },
+                { assert summary.message.contains('unsafe_population_name') },
+                // every problem is in the report, not just the first one
+                { assert report.count { line -> line.startsWith('STOP') } == 3 },
+                { assert report.any { line -> line.contains('PopA_01') && line.contains('not in the popmap') } },
+                { assert report.any { line -> line.contains('PopA_02') && line.contains('more than once') } },
+                { assert report.any { line -> line.contains("'PopC/1'") } }
+            )
+        }
+    }
+
+    test("toy - an animal missing from the popmap is fatal on its own") {
+        when {
+            process {
+                """
+                // Only one problem this time: an animal in the .fam with no population. Left
+                // unchecked it would silently shrink the analysed cohort, because the keep file
+                // is built from the popmap.
+                def dir    = java.nio.file.Files.createTempDirectory('popmap_check_missing').toFile()
+                def source = file("\${projectDir}/assets/test_data/toy.popmap.tsv")
+                def kept   = source.readLines().findAll { line -> !line.contains('PopA_01') && !line.contains('PopX_01') }
+                def popmap = new File(dir, 'toy.one_missing.popmap.tsv')
+                popmap.text = kept.join('\\n') + '\\n'
+                input[0] = channel.of([
+                    [ id:'toy' ],
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true),
+                    file(popmap.absolutePath)
+                ])
+                input[1] = false
+                """
+            }
+        }
+        then {
+            def summary = new groovy.json.JsonSlurper().parseText(path(process.out.json[0][1]).text)
+            assertAll(
+                { assert process.success },
+                { assert summary.status == 'FAIL' },
+                { assert summary.n_stop == 1 },
+                { assert summary.n_animals_missing == 1 },
+                { assert summary.message.contains('animal_missing') }
+            )
+        }
+    }
+
+    test("toy - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'toy' ],
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.popmap.tsv", checkIfExists: true)
+                ])
+                input[1] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

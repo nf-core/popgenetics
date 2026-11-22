@@ -1,0 +1,83 @@
+nextflow_process {
+
+    name "Test Process QC_METRICS"
+    script "../main.nf"
+    process "QC_METRICS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "qc_metrics"
+
+    // qc_missing has a designed block structure of missing calls (assets/test_data/make_test_fixtures.py):
+    //   per variant: v1-v8 4/24, v9-v12 0, v13-v18 3/24, v19-v24 12/24
+    //   per animal:  1-3 12/24, 4-12 6/24, 13-20 0, 21-24 8/24
+    // so every F_MISS value below is known in advance rather than read back from PLINK.
+    test("qc_missing - missingness per animal and per variant match the designed blocks") {
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'qc_missing' ],
+                    file("\${baseDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${baseDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${baseDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def table = { f ->
+                def lines = path(f).readLines()
+                def header = lines[0].replaceFirst('^#', '').split('\t') as List
+                lines.drop(1).collect { line -> [ header, line.split('\t') as List ].transpose().collectEntries() }
+            }
+            def smiss = table(process.out.smiss[0][1])
+            def vmiss = table(process.out.vmiss[0][1])
+            def afreq = table(process.out.afreq[0][1])
+            def animal = { int i -> smiss.find { row -> row.IID == String.format('sample%02d', i) }.F_MISS as double }
+            def close  = { double a, double b -> Math.abs(a - b) < 1e-6 }
+            assertAll(
+                { assert process.success },
+                { assert smiss.size() == 24 },
+                { assert vmiss.size() == 24 },
+                { assert afreq.size() == 24 },
+                // animals
+                { assert (1..3).every   { i -> close(animal(i), 12 / 24) } },
+                { assert (4..12).every  { i -> close(animal(i),  6 / 24) } },
+                { assert (13..20).every { i -> close(animal(i),  0d) } },
+                { assert (21..24).every { i -> close(animal(i),  8 / 24) } },
+                // variants: F_MISS values as a multiset (IDs are not assumed)
+                { assert vmiss.collect { row -> Math.round((row.F_MISS as double) * 24) as int }.countBy { n -> n } == [ 4: 8, 0: 4, 3: 6, 12: 6 ] },
+                // thresholds of the plink_qc_pca test (geno 0.2, mind 0.2) on the raw input:
+                // 6 variants above 0.2 (all removed by --geno), 16 animals above 0.2
+                // (of which --mind removes only 7, because --geno runs first)
+                { assert vmiss.count { row -> (row.F_MISS as double) > 0.2 } == 6 },
+                { assert smiss.count { row -> (row.F_MISS as double) > 0.2 } == 16 },
+                // every variant polymorphic: 0 < ALT_FREQS < 1
+                { assert afreq.every { row -> (row.ALT_FREQS as double) > 0 && (row.ALT_FREQS as double) < 1 } }
+            )
+        }
+    }
+
+    test("qc_missing - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'qc_missing' ],
+                    file("\${baseDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${baseDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${baseDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.smiss, process.out.vmiss, process.out.afreq).match() }
+            )
+        }
+    }
+}

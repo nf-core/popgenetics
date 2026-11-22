@@ -1,0 +1,39 @@
+name: pca_plotting
+description: Plot PCA scores by population-map POP and user-selected k-means clusters.
+keywords: [pca, plot, population, k-means]
+components:
+  - plot/pca
+input:
+  - ch_eigenvec:
+      type: file
+      description: "PCA scores: [meta, eigenvec]."
+  - ch_eigenval:
+      type: file
+      description: "PCA eigenvalues: [meta, eigenval]."
+  - ch_popmap:
+      type: file
+      description: "Checked map before population-size filtering: [meta, popmap]."
+output:
+  - plots:
+      type: file
+      description: "Population and cluster scatter PNGs and scree PNG: [meta, PNG files]."
+  - variance:
+      type: file
+      description: "Eigenvalues and percentages of the supplied eigenvalue sum: [meta, TSV]."
+  - samples:
+      type: file
+      description: "FID, IID, PCs, POP and cluster assignments: [meta, TSV]."
+  - cluster_counts:
+      type: file
+      description: "Number of samples per cluster: [meta, TSV]."
+  - clustering:
+      type: file
+      description: "PCs, scaling, K and seed used for clustering: [meta, TSV]."
+  - population_colours:
+      type: file
+      description: "POP-to-colour mapping: [meta, TSV]."
+  - cluster_colours:
+      type: file
+      description: "Cluster-to-colour mapping: [meta, TSV]."
+authors: ["@NouraMalharbi"]
+maintainers: ["@NouraMalharbi"]

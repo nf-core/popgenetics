@@ -1,0 +1,36 @@
+{
+    "stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "cohort_d"
+                    },
+                    "cohort_d.qc_summary.tsv:md5,35657733b38fb1806a48c91354c5cb33"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-17T17:11:52.754559608",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "counts every stage and both prune lists": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "cohort_a"
+                    },
+                    "cohort_a.qc_summary.tsv:md5,fcf2a51c02f020e2811a8d3cbcff18f5"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-16T00:59:59.634195405",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

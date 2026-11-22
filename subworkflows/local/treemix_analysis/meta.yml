@@ -1,0 +1,74 @@
+name: treemix_analysis
+description: Convert prepared population frequencies, validate TreeMix input, run migration analyses, select the best replicate and plot results.
+keywords: [treemix, population structure, migration, optm]
+components: [custom/treemixprep, treemix_migration]
+input:
+  - ch_frq_strat:
+      type: file
+      description: Population-stratified PLINK frequencies, tuples of metadata and .frq.strat files.
+  - settings:
+      type: map
+      description: Enabled flag, migration counts, replicates, bootstrap, seed, root, block size, OptM settings and plotting functions.
+output:
+  - prep_json:
+      type: file
+      description: TreeMix prep json output channel.
+  - treemix:
+      type: file
+      description: TreeMix treemix output channel.
+  - validate_report:
+      type: file
+      description: TreeMix validate report output channel.
+  - validate_json:
+      type: file
+      description: TreeMix validate json output channel.
+  - m:
+      type: list
+      description: TreeMix m output channel.
+  - sweep_llik:
+      type: file
+      description: TreeMix sweep llik output channel.
+  - optm_status:
+      type: file
+      description: TreeMix optm status output channel.
+  - optm_tsv:
+      type: file
+      description: TreeMix optm tsv output channel.
+  - optm_pdf:
+      type: file
+      description: TreeMix optm pdf output channel.
+  - final_llik:
+      type: file
+      description: TreeMix final llik output channel.
+  - likelihoods:
+      type: file
+      description: TreeMix likelihoods output channel.
+  - selection:
+      type: file
+      description: TreeMix selection output channel.
+  - newick:
+      type: file
+      description: TreeMix newick output channel.
+  - migration_edges:
+      type: file
+      description: TreeMix migration edges output channel.
+  - best:
+      type: file
+      description: TreeMix best output channel.
+  - tree_pdf:
+      type: file
+      description: TreeMix tree pdf output channel.
+  - tree_png:
+      type: file
+      description: TreeMix tree png output channel.
+  - residuals_pdf:
+      type: file
+      description: TreeMix residuals pdf output channel.
+  - residuals_png:
+      type: file
+      description: TreeMix residuals png output channel.
+  - f:
+      type: file
+      description: TreeMix f output channel.
+authors: ["@malghuraybi"]
+maintainers: ["@malghuraybi"]

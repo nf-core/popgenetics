@@ -1,0 +1,32 @@
+{
+    "MultiQC title uses the subset name and overrides a custom title": {
+        "content": [
+            {
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_FROM_FAM": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-15T04:30:27.159818645",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

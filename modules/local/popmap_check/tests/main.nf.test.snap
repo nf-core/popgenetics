@@ -1,0 +1,164 @@
+{
+    "toy - a good popmap, with a header and one animal outside the fam": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "toy"
+                    },
+                    "toy.popmap_qc.tsv:md5,9f815bdf0dcf824e168626bafbc434ec"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "toy"
+                    },
+                    "toy.treemix_within.txt:md5,2323c967bcba1d3e259df9be11a43cfa"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "toy"
+                    },
+                    "toy.treemix_keep.txt:md5,a15c45a99f77ae1174f151dd34698465"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "toy"
+                    },
+                    "toy.population_sizes.tsv:md5,8a37c8175b14092722fb1c3d8719b022"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "toy"
+                    },
+                    "toy.popmap_qc_report.tsv:md5,b5a47b2cdc25287da8aa74d6f074d54f"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-18T03:42:52.641899814",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "toy - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.popmap_qc.tsv:md5,c46604792682b146a9789c2864622384"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.popmap_qc_report.tsv:md5,8ae00e8ba761eeed324ae975d0d8643f"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.population_sizes.tsv:md5,d70a3d740f9cc21173a2a9ea35530d81"
+                    ]
+                ],
+                "3": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_within.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "4": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_keep.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "5": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.popmap_qc.json:md5,3e3ccef95869b1e39f8a43b894e6b17a"
+                    ]
+                ],
+                "6": [
+                    "versions.yml:md5,86144d465ebc469f91a19c26a345ca99"
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.popmap_qc.json:md5,3e3ccef95869b1e39f8a43b894e6b17a"
+                    ]
+                ],
+                "keep": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_keep.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "popmap_qc": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.popmap_qc.tsv:md5,c46604792682b146a9789c2864622384"
+                    ]
+                ],
+                "population_sizes": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.population_sizes.tsv:md5,d70a3d740f9cc21173a2a9ea35530d81"
+                    ]
+                ],
+                "report": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.popmap_qc_report.tsv:md5,8ae00e8ba761eeed324ae975d0d8643f"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,86144d465ebc469f91a19c26a345ca99"
+                ],
+                "within": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_within.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-10-18T03:43:11.32159905",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

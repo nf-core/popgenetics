@@ -1,0 +1,6 @@
+# nf-core/popgenetics genotype QC and LD pruning summary
+# dataset	qc_missing
+# options	QC skipped LD pruning skipped
+# variants_removed and animals_removed are relative to the row above
+stage	fileset	variants	animals	variants_removed	animals_removed
+raw	qc_missing	24	24	NA	NA

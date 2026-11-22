@@ -1,0 +1,858 @@
+nextflow_process {
+
+    name "Test Process POPGEN_REPORT"
+    script "../main.nf"
+    process "POPGEN_REPORT"
+
+    tag "modules"
+    tag "modules_local"
+    tag "popgen_report"
+
+    // Fixtures: tests/fixtures holds the QC summary and population-check outputs for qc_missing run
+    // with geno 0.2 / mind 0.2 / maf 0.0, written by hand from the fixture's design
+    // (assets/test_data/make_test_fixtures.py): --geno removes v19-v24 (6), then --mind removes
+    // animals 1-3 and 21-24 (7), keeping sample04-sample20 = pop1 5, pop2 8, pop3 4.
+    // The PLINK metrics come from the real QC_METRICS module (setup), not from a fixture.
+    //
+    // PCA and ADMIXTURE fixtures (hand-designed values, written once) sit on
+    // the same 17 post-QC animals (qc_missing.qc.fam, in its order): eigenvalues 5, 3, 2 (shares 50/30/20 %);
+    // CV errors K2 0.60, K3 0.55, K4 0.58 (lowest K = 3); .Q rows sum to exactly 1. Each subdirectory
+    // holds one deliberately inconsistent file under the name the pipeline would give it.
+    //
+    // In the input, 16 animals are above mind 0.2 (1-3 at 50%, 4-12 at 25%, 21-24 at 33%) but only 7
+    // are removed, because --mind runs after --geno: the report must show both numbers.
+
+    setup {
+        run("QC_METRICS") {
+            script "../../qc_metrics/main.nf"
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'qc_missing' ],
+                    file("\${baseDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${baseDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${baseDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                """
+            }
+        }
+    }
+
+    test("qc_missing - QC and populations ran; values match the fixture design") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def pops = [ popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                             report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', qc_fam: 'qc_missing.qc.fam' ]
+                input[0] = QC_METRICS.out.smiss.join(QC_METRICS.out.vmiss).join(QC_METRICS.out.afreq).map { meta, s, v, a ->
+                    def m = [ dataset: 'qc_missing', pipeline: [ name: 'test', version: '0', run_name: 'test' ],
+                              sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc',
+                                                files: [ summary: 'qc_missing.qc_summary.tsv', smiss: s.name, vmiss: v.name, afreq: a.name, popmap: 'qc_missing.popmap_qc.tsv' ] ],
+                                          populations: [ enabled: true, skip_param: null, files: pops ] ] ]
+                    [ meta, groovy.json.JsonOutput.toJson(m),
+                      [ s, v, a, file("\${d}/qc_missing.qc_summary.tsv") ] + pops.values().collect { n -> file("\${d}/\${n}") } ]
+                }
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def qc   = data.sections.qc
+            def pop  = data.sections.populations
+            def page = new File(process.out.html[0][1]).text
+            assertAll(
+                { assert process.success },
+                { assert qc.state == 'ran' },
+                { assert pop.state == 'ran' },
+                { assert data.sections.summary.state == 'ran' },
+                { assert qc.numbers.thresholds == [ geno: 0.2, mind: 0.2, maf: 0.0 ] },
+                { assert qc.numbers.input == [ variants: 24, animals: 24 ] },
+                { assert qc.numbers.after_qc == [ variants: 18, animals: 17 ] },
+                { assert qc.numbers.distributions.variants_above_geno_in_input == 6 },
+                { assert qc.numbers.distributions.variants_removed_by_geno == 6 },
+                { assert qc.numbers.distributions.animals_above_mind_in_input == 16 },
+                { assert qc.numbers.distributions.animals_removed_by_mind == 7 },
+                { assert qc.numbers.distributions.variants_outside_chr_include == 0 },
+                { assert qc.warnings == [] },
+                { assert qc.figures == [ 'qc_filtering_steps', 'qc_distributions', 'qc_missingness_by_population' ] },
+                { assert pop.numbers.n_populations == 3 },
+                { assert pop.numbers.animals_per_population == [ pop1: [ input: 8, after_qc: 5 ], pop2: [ input: 8, after_qc: 8 ], pop3: [ input: 8, after_qc: 4 ] ] },
+                { assert pop.numbers.n_animals_after_qc == 17 },
+                // the page is self-contained and carries no dataset-specific text from elsewhere
+                { assert !(page =~ /(src|href)="https?:/) },
+                { assert !page.toLowerCase().contains('goat') },
+                { assert process.out.figures[0][1].size() == 4 },
+                { assert snapshot(process.out.json).match() }
+            )
+        }
+    }
+
+    test("qc_missing - genotype QC skipped: section says so and draws no filtering steps") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def pops = [ popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                             report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', qc_fam: 'qc_missing.qc.fam' ]
+                def m = [ dataset: 'qc_missing', pipeline: [ name: 'test', version: '0', run_name: 'test' ],
+                          sections: [ qc: [ enabled: false, skip_param: 'skip_genotype_qc', files: [ summary: 'qc_missing.noqc.qc_summary.tsv' ] ],
+                                      populations: [ enabled: true, skip_param: null, files: pops ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                    [ file("\${d}/qc_missing.noqc.qc_summary.tsv") ] + pops.values().collect { n -> file("\${d}/\${n}") } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def qc   = data.sections.qc
+            assertAll(
+                { assert process.success },
+                { assert qc.state == 'skipped' },
+                { assert qc.reason.contains('skip_genotype_qc = true') },
+                { assert qc.figures == [] },
+                { assert qc.numbers.input == [ variants: 24, animals: 24 ] },
+                { assert !qc.numbers.containsKey('thresholds') },
+                { assert data.sections.populations.state == 'ran' },
+                { assert data.sections.summary.numbers.analyses == [ qc: 'skipped', populations: 'ran' ] }
+            )
+        }
+    }
+
+    test("qc_missing - enabled QC with its metrics missing is 'missing', not 'skipped'") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def m = [ dataset: 'qc_missing', pipeline: [ name: 'test', version: '0', run_name: 'test' ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc',
+                                            files: [ summary: 'qc_missing.qc_summary.tsv', smiss: null, vmiss: null, afreq: null, popmap: null ] ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: null, sizes: null, report: null, popmap: null, qc_fam: null ] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m), [ file("\${d}/qc_missing.qc_summary.tsv") ] ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            assertAll(
+                { assert process.success },
+                { assert data.sections.qc.state == 'missing' },
+                { assert data.sections.qc.reason.contains('smiss') },
+                // the filtering steps come from the summary, which is present
+                { assert data.sections.qc.figures == [ 'qc_filtering_steps' ] },
+                { assert data.sections.populations.state == 'missing' },
+                { assert data.sections.summary.numbers.counts.missing == 2 }
+            )
+        }
+    }
+
+    test("inconsistent inputs - each fails its own section and the others still render") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def pops = [ popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.mismatch.population_sizes.tsv',
+                             report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', qc_fam: 'qc_missing.qc.fam' ]
+                def m = [ dataset: 'qc_missing', pipeline: [ name: 'test', version: '0', run_name: 'test' ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc',
+                                            files: [ summary: 'qc_missing.increasing.qc_summary.tsv', smiss: null, vmiss: null, afreq: null, popmap: null ] ],
+                                      populations: [ enabled: true, skip_param: null, files: pops ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                    [ file("\${d}/qc_missing.increasing.qc_summary.tsv") ] + pops.values().collect { n -> file("\${d}/\${n}") } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            assertAll(
+                { assert process.success },
+                { assert data.sections.qc.state == 'failed_check' },
+                { assert data.sections.qc.reason.contains("animals increase from 'geno' (24) to 'mind' (25)") },
+                { assert data.sections.qc.figures == [] },
+                { assert data.sections.populations.state == 'failed_check' },
+                { assert data.sections.populations.reason.contains('population sizes sum to 25') },
+                { assert data.sections.populations.figures == [] },
+                { assert data.sections.summary.state == 'ran' },
+                { assert data.sections.summary.numbers.counts.failed_check == 2 }
+            )
+        }
+    }
+
+    test("qc_missing - truncated afreq fails the QC check but keeps the filtering steps") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                input[0] = QC_METRICS.out.smiss.join(QC_METRICS.out.vmiss).join(QC_METRICS.out.afreq).map { meta, s, v, a ->
+                    def cut = java.nio.file.Files.createTempDirectory('afreq_cut').resolve('cut.afreq')
+                    cut.text = a.text.readLines().dropRight(1).join('\\n') + '\\n'
+                    def m = [ dataset: 'qc_missing', pipeline: [ name: 'test', version: '0', run_name: 'test' ],
+                              sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc',
+                                                files: [ summary: 'qc_missing.qc_summary.tsv', smiss: s.name, vmiss: v.name, afreq: 'cut.afreq', popmap: null ] ],
+                                          populations: [ enabled: true, skip_param: null,
+                                                         files: [ popmap_json: null, sizes: null, report: null, popmap: null, qc_fam: null ] ] ] ]
+                    [ meta, groovy.json.JsonOutput.toJson(m), [ s, v, file(cut.toString()), file("\${d}/qc_missing.qc_summary.tsv") ] ]
+                }
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            assertAll(
+                { assert process.success },
+                { assert data.sections.qc.state == 'failed_check' },
+                { assert data.sections.qc.reason == 'vmiss has 24 variants, afreq has 23' },
+                { assert data.sections.qc.figures == [ 'qc_filtering_steps' ] }
+            )
+        }
+    }
+
+    test("qc_missing - genotype QC skipped but QC_METRICS ran: descriptive distributions, no thresholds") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def pops = [ popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                             report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', qc_fam: 'qc_missing.qc.fam' ]
+                input[0] = QC_METRICS.out.smiss.join(QC_METRICS.out.vmiss).join(QC_METRICS.out.afreq).map { meta, s, v, a ->
+                    def m = [ dataset: 'qc_missing', pipeline: [ name: 'test', version: '0', run_name: 'test' ],
+                              sections: [ qc: [ enabled: false, skip_param: 'skip_genotype_qc', metrics: true,
+                                                files: [ summary: 'qc_missing.noqc.qc_summary.tsv', smiss: s.name, vmiss: v.name, afreq: a.name, popmap: 'qc_missing.popmap_qc.tsv' ] ],
+                                          populations: [ enabled: true, skip_param: null, files: pops ] ] ]
+                    [ meta, groovy.json.JsonOutput.toJson(m),
+                      [ s, v, a, file("\${d}/qc_missing.noqc.qc_summary.tsv") ] + pops.values().collect { n -> file("\${d}/\${n}") } ]
+                }
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def qc   = data.sections.qc
+            assertAll(
+                { assert process.success },
+                { assert qc.state == 'skipped' },
+                { assert qc.figures == [ 'qc_distributions', 'qc_missingness_by_population' ] },
+                { assert qc.numbers.distributions.descriptive_only == true },
+                { assert qc.numbers.distributions.animals == 24 },
+                { assert qc.numbers.distributions.variants == 24 },
+                { assert !qc.numbers.containsKey('thresholds') },
+                { assert !qc.numbers.distributions.containsKey('animals_removed_by_mind') }
+            )
+        }
+    }
+
+    test("qc_missing - qc_metrics false: QC filtering steps only, no distributions, still 'ran'") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def m = [ dataset: 'qc_missing', pipeline: [ name: 'test', version: '0', run_name: 'test' ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: [ summary: 'qc_missing.qc_summary.tsv' ] ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: null, sizes: null, report: null, popmap: null, qc_fam: null ] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m), [ file("\${d}/qc_missing.qc_summary.tsv") ] ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            assertAll(
+                { assert process.success },
+                { assert data.sections.qc.state == 'ran' },
+                { assert data.sections.qc.figures == [ 'qc_filtering_steps' ] },
+                { assert !data.sections.qc.numbers.containsKey('distributions') }
+            )
+        }
+    }
+
+    test("strict validation - consistent inputs pass") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def pops = [ popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                             report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', qc_fam: 'qc_missing.qc.fam' ]
+                input[0] = QC_METRICS.out.smiss.join(QC_METRICS.out.vmiss).join(QC_METRICS.out.afreq).map { meta, s, v, a ->
+                    def m = [ dataset: 'qc_missing', validation: 'strict', pipeline: [ name: 'test', version: '0', run_name: 'test' ],
+                              sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: true,
+                                                files: [ summary: 'qc_missing.qc_summary.tsv', smiss: s.name, vmiss: v.name, afreq: a.name, popmap: 'qc_missing.popmap_qc.tsv' ] ],
+                                          populations: [ enabled: true, skip_param: null, files: pops ] ] ]
+                    [ meta, groovy.json.JsonOutput.toJson(m),
+                      [ s, v, a, file("\${d}/qc_missing.qc_summary.tsv") ] + pops.values().collect { n -> file("\${d}/\${n}") } ]
+                }
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            assertAll(
+                { assert process.success },
+                { assert data.validation == 'strict' },
+                { assert data.sections.collect { k, v -> v.state }.every { st -> st == 'ran' } }
+            )
+        }
+    }
+
+    test("strict validation - a missing required output fails the task") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def m = [ dataset: 'qc_missing', validation: 'strict', pipeline: [ name: 'test', version: '0', run_name: 'test' ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: true,
+                                            files: [ summary: 'qc_missing.qc_summary.tsv', smiss: null, vmiss: null, afreq: null, popmap: null ] ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: null, sizes: null, report: null, popmap: null, qc_fam: null ] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m), [ file("\${d}/qc_missing.qc_summary.tsv") ] ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains('report_validation = strict: 2 section(s) failed') }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = channel.of([ [ id:'qc_missing' ], '{"dataset": "qc_missing", "sections": {}}', [] ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.json).match() }
+            )
+        }
+    }
+
+    test("PCA and ADMIXTURE ran - values match the fixture design") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [:]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'lenient', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: '4' ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def pca = data.sections.pca
+            def adm = data.sections.admixture
+            def page = new File(process.out.html[0][1]).text
+            assertAll(
+                { assert process.success },
+                { assert pca.state == 'ran' },
+                { assert pca.numbers.n_animals == 17 },
+                { assert pca.numbers.n_pcs == 3 },
+                { assert pca.numbers.eigenvalues == [ 5.0, 3.0, 2.0 ] },
+                { assert pca.numbers.share_of_computed_eigenvalues_pct == [ 50.0, 30.0, 20.0 ] },
+                { assert pca.numbers.pairs_drawn == [ '1-2', '2-3' ] },
+                { assert pca.figures == [ 'pca_eigenvalues', 'pca_PC1_PC2', 'pca_PC2_PC3' ] },
+                { assert adm.state == 'ran' },
+                { assert adm.numbers.lowest_cv_k == 3 },
+                { assert adm.numbers.tied_k == [ 3 ] },
+                { assert adm.numbers.k_shown == [ 3, 4 ] },
+                { assert adm.numbers.q_files_checked == [ 2, 3, 4 ] },
+                { assert adm.figures == [ 'admixture_cv', 'admixture_K3', 'admixture_K4' ] },
+                { assert data.sections.summary.numbers.analyses == [ qc: 'ran', populations: 'ran', pca: 'ran', admixture: 'ran' ] },
+                // labelled as a share of the computed components, never as variance explained
+                { assert page.contains('share of the 3 computed eigenvalues') },
+                { assert !(page =~ /(?i)\d+(\.\d+)?% (of )?(the )?variance explained/) },
+                { assert !(page =~ /(src|href)="https?:/) },
+                { assert snapshot(process.out.json).match() }
+            )
+        }
+    }
+
+    test("PCA and ADMIXTURE skipped - strict validation still passes") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [:]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'strict', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: null ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: false, skip_param: 'skip_pca', panel: 'qc',
+                                             files: false ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: false, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: false ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def pca = data.sections.pca
+            def adm = data.sections.admixture
+            assertAll(
+                { assert process.success },
+                { assert pca.state == 'skipped' },
+                { assert pca.reason == 'Not run: skip_pca = true.' },
+                { assert adm.state == 'skipped' },
+                { assert adm.reason == 'Not run: skip_admixture = true.' },
+                { assert pca.figures == [] && adm.figures == [] }
+            )
+        }
+    }
+
+    test("missing - eigenval and the lowest-CV Q absent: 'missing' in lenient mode") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [ eigenval: null, q_3: null ]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'lenient', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: null ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def pca = data.sections.pca
+            def adm = data.sections.admixture
+            assertAll(
+                { assert process.success },
+                { assert pca.state == 'missing' },
+                { assert pca.reason.contains('eigenval') },
+                { assert adm.state == 'missing' },
+                { assert adm.reason.contains('qc_missing.qc.3.Q') && adm.reason.contains('lowest-CV K') },
+                { assert data.sections.summary.alerts.size() == 1 }
+            )
+        }
+    }
+
+    test("missing - the same in strict mode fails the task") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [ eigenval: null, q_3: null ]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'strict', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: null ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.stderr).any { line -> line.contains('report_validation = strict: 2 section(s) failed') } }
+            )
+        }
+    }
+
+    test("inconsistent - eigenvec IDs out of order; a Q row summing to 0.98") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [ eigenvec: 'pca_swapped/qc_missing.pca.eigenvec', q_3: 'admixture_sum098/qc_missing.qc.3.Q' ]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'lenient', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: null ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def pca = data.sections.pca
+            def adm = data.sections.admixture
+            assertAll(
+                { assert process.success },
+                { assert pca.state == 'failed_check' },
+                { assert pca.reason.contains('not in the order PCA read them') },
+                { assert pca.figures == [] },
+                { assert adm.state == 'failed_check' },
+                { assert adm.reason.contains('sum to 0.980000') },
+                { assert data.sections.populations.state == 'ran' }
+            )
+        }
+    }
+
+    test("inconsistent - the same in strict mode fails the task") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [ eigenvec: 'pca_swapped/qc_missing.pca.eigenvec', q_3: 'admixture_sum098/qc_missing.qc.3.Q' ]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'strict', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: null ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.stderr).any { line -> line.contains('PCA (failed_check)') && line.contains('ADMIXTURE (failed_check)') } }
+            )
+        }
+    }
+
+    test("inconsistent - one PC too few for pca_n; a Q file one row short") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [ q_3: 'admixture_short/qc_missing.qc.3.Q' ]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'lenient', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 4, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: null ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def pca = data.sections.pca
+            def adm = data.sections.admixture
+            assertAll(
+                { assert process.success },
+                { assert pca.state == 'failed_check' },
+                { assert pca.reason == 'eigenvec has 3 PCs, pca_n = 4' },
+                { assert adm.state == 'failed_check' },
+                { assert adm.reason == 'qc_missing.qc.3.Q has 16 rows, the panel ADMIXTURE read has 17 animals' }
+            )
+        }
+    }
+
+    test("inconsistent - eigenvalues increase; a Q file written for another panel") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [ eigenval: 'pca_increasing/qc_missing.pca.eigenval', q_3: 'admixture_wrong_panel/qc_missing.pruned.3.Q' ]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'lenient', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: null ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def pca = data.sections.pca
+            def adm = data.sections.admixture
+            assertAll(
+                { assert process.success },
+                { assert pca.state == 'failed_check' },
+                { assert pca.reason.startsWith('eigenvalues increase from PC1') },
+                { assert adm.state == 'failed_check' },
+                { assert adm.reason.contains('was not written for the panel ADMIXTURE read') }
+            )
+        }
+    }
+
+    test("inconsistent - eigenval one value short; a CV K outside the K range") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [ eigenval: 'pca_short/qc_missing.pca.eigenval', cv: 'admixture_range/qc_missing.cv_errors.tsv' ]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'lenient', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: null ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def pca = data.sections.pca
+            def adm = data.sections.admixture
+            assertAll(
+                { assert process.success },
+                { assert pca.state == 'failed_check' },
+                { assert pca.reason == 'eigenval has 2 values, eigenvec has 3 PCs' },
+                { assert adm.state == 'failed_check' },
+                { assert adm.reason.contains('K = 5 is outside admixture_k_min..admixture_k_max (2..4)') }
+            )
+        }
+    }
+
+    test("tolerance - a Q row at 1 + 5e-5 passes; a CV tie goes to the smaller K; no optional variance table") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [ variance: null, q_3: 'admixture_tol_pass/qc_missing.qc.3.Q', cv: 'admixture_tie/qc_missing.cv_errors.tsv' ]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'lenient', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: null ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def pca = data.sections.pca
+            def adm = data.sections.admixture
+            assertAll(
+                { assert process.success },
+                { assert pca.state == 'ran' },
+                { assert pca.sources.variance == null },
+                { assert adm.state == 'ran' },
+                { assert adm.numbers.tied_k == [ 3, 4 ] },
+                { assert adm.numbers.lowest_cv_k == 3 },
+                { assert adm.numbers.k_shown == [ 3 ] },
+                { assert Math.abs(adm.numbers.q_row_sum_max_deviation['3'] - 5e-5) < 1e-9 },
+                { assert adm.warnings.any { w -> w.contains('tie') } }
+            )
+        }
+    }
+
+    test("report_admixture_k outside admixture_k_min..admixture_k_max fails the check") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [:]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'lenient', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: '6' ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def pca = data.sections.pca
+            def adm = data.sections.admixture
+            assertAll(
+                { assert process.success },
+                { assert adm.state == 'failed_check' },
+                { assert adm.reason.contains('report_admixture_k asks for K = 6') }
+            )
+        }
+    }
+
+    test("tolerance - a Q row at 1 + 2e-4 fails the check") {
+        when {
+            process {
+                """
+                def d = "\${baseDir}/modules/local/popgen_report/tests/fixtures"
+                def f = [ summary: 'qc_missing.qc_summary.tsv', popmap_json: 'qc_missing.popmap_qc.json', sizes: 'qc_missing.population_sizes.tsv',
+                          report: 'qc_missing.popmap_qc_report.tsv', popmap: 'qc_missing.popmap_qc.tsv', fam: 'qc_missing.qc.fam',
+                          eigenvec: 'qc_missing.pca.eigenvec', eigenval: 'qc_missing.pca.eigenval', variance: 'qc_missing.pca_variance.tsv',
+                          cv: 'qc_missing.cv_errors.tsv', q_2: 'qc_missing.qc.2.Q', q_3: 'qc_missing.qc.3.Q', q_4: 'qc_missing.qc.4.Q' ]
+                f += [ q_3: 'admixture_tol_fail/qc_missing.qc.3.Q' ]
+                def n = { String role -> f[role] ? file("\${d}/\${f[role]}").name : null }
+                def pick = { List roles -> roles.collectEntries { role -> [ (role): n(role) ] } }
+                def m = [ dataset: 'qc_missing', validation: 'lenient', pipeline: [ name: 'test', version: '0', session_id: 'test-session' ],
+                          params: [ pca_n: 3, pca_approx: false, pcs_plot: '1-2,2-3', admixture_k_min: 2, admixture_k_max: 4,
+                                    admixture_cv: 5, admixture_seed: 43, report_admixture_k: null ],
+                          sections: [ qc: [ enabled: true, skip_param: 'skip_genotype_qc', metrics: false, files: pick([ 'summary' ]) ],
+                                      populations: [ enabled: true, skip_param: null,
+                                                     files: [ popmap_json: n('popmap_json'), sizes: n('sizes'), report: n('report'), popmap: n('popmap'), qc_fam: n('fam') ] ],
+                                      pca: [ enabled: true, skip_param: 'skip_pca', panel: 'qc',
+                                             files: true ? pick([ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance' ]) : [:] ],
+                                      admixture: [ enabled: true, skip_param: 'skip_admixture', panel: 'qc',
+                                                   files: true ? pick([ 'cv', 'fam', 'popmap', 'q_2', 'q_3', 'q_4' ]) : [:] ] ] ]
+                input[0] = channel.of([ [ id:'qc_missing' ], groovy.json.JsonOutput.toJson(m),
+                                        f.values().findAll { v -> v }.unique().collect { v -> file("\${d}/\${v}", checkIfExists: true) } ])
+                input[1] = file("\${baseDir}/modules/local/popgen_report/bin", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def data = new groovy.json.JsonSlurper().parse(new File(process.out.json[0][1]))
+            def pca = data.sections.pca
+            def adm = data.sections.admixture
+            assertAll(
+                { assert process.success },
+                { assert adm.state == 'failed_check' },
+                { assert adm.reason.contains('sum to 1.000200, not 1 within 0.0001') },
+                { assert pca.state == 'ran' }
+            )
+        }
+    }
+}

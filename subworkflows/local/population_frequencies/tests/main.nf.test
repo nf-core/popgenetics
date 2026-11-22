@@ -1,0 +1,338 @@
+nextflow_workflow {
+
+    name "Test Subworkflow POPULATION_FREQUENCIES"
+    script "../main.nf"
+    workflow "POPULATION_FREQUENCIES"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "population_frequencies"
+
+    // Two existing fixtures carry real population structure, so no genotypes are generated here:
+    //
+    //   toy         37 animals, 3,000 variants on chromosomes 1 to 3. Seven families, six of six
+    //               animals and one of a single animal, and the FID (FAM_PopA) deliberately
+    //               differs from the population (PopA), so the FID route and the popmap route
+    //               produce different labels on the same genotypes.
+    //   qc_missing  24 animals, 24 variants, already in three families of eight.
+    //
+    // Population maps are plain three-column text, so where a specific grouping is needed it is
+    // written in the test rather than committed as another fixture.
+
+    test("toy - the FID route, with no population map supplied") {
+        when {
+            params {
+                skip_freq       = false
+                skip_ld_pruning = true
+                min_pop_size    = 2
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'toy', panel:'qc', popmap:false ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true)
+                ])
+                input[1] = channel.empty()
+                input[2] = channel.of([ [ id:'toy', panel:'raw', popmap:false ], [] ])
+                """
+            }
+        }
+        then {
+            def data = path(workflow.out.frq_strat[0][1]).readLines()[1..-1]
+                .collect { line -> line.split(/\s+/).findAll { field -> field } }
+            def clusters = data.collect { f -> f[2] }.unique().sort()
+            def sizes = path(workflow.out.population_sizes[0][1]).readLines()
+            assertAll(
+                { assert workflow.success },
+                // With no map, the population is the FID, which is what --family would have done
+                { assert clusters == ['FAM_PopA', 'FAM_PopB', 'FAM_PopC', 'FAM_PopD', 'FAM_PopE', 'FAM_PopG'] },
+                // FAM_PopF holds one animal, so it carries no population-level frequency and is
+                // excluded before PLINK is called
+                { assert !clusters.contains('FAM_PopF') },
+                { assert data.size() == 18000 },
+                // the check still reports every family it saw, including the excluded one
+                { assert sizes.size() == 8 },
+                { assert sizes.any { line -> line.startsWith('FAM_PopF') } },
+                { assert workflow.out.within.size() == 1 },
+                { assert workflow.out.keep.size() == 1 },
+                { assert path(workflow.out.within[0][1]).readLines().size() == 36 }
+            )
+        }
+    }
+
+    test("toy - the population map route regroups the same genotypes") {
+        when {
+            params {
+                skip_freq       = false
+                skip_ld_pruning = true
+                min_pop_size    = 2
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'toy', panel:'qc', popmap:true ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true)
+                ])
+                input[1] = channel.empty()
+                input[2] = channel.of([
+                    [ id:'toy', panel:'raw', popmap:true ],
+                    file("\${projectDir}/assets/test_data/toy.popmap.tsv", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def data = path(workflow.out.frq_strat[0][1]).readLines()[1..-1]
+                .collect { line -> line.split(/\s+/).findAll { field -> field } }
+            def byKey = data.collectEntries { f -> [ (f[1] + '|' + f[2]), f ] }
+            assertAll(
+                { assert workflow.success },
+                // The map's POP column, not the FID: same animals, different labels
+                { assert data.collect { f -> f[2] }.unique().sort() == ['PopA', 'PopB', 'PopC', 'PopD', 'PopE', 'PopG'] },
+                { assert data.size() == 18000 },
+                // independently computed from toy.bed, as in the module test
+                { assert byKey['snp00001|PopA'][5..7] == ['0.6667', '8', '12'] },
+                { assert byKey['snp00031|PopE'][5..7] == ['0.1667', '2', '12'] },
+                // the map named one animal that is not in this fileset, which is a warning and
+                // not a failure, so the run completes and the report records it
+                { assert path(workflow.out.popmap_report[0][1]).readLines().any { line -> line.contains('animal_not_in_fam') } }
+            )
+        }
+    }
+
+    test("qc_missing - min_pop_size drops the populations below it") {
+        when {
+            params {
+                skip_freq       = false
+                skip_ld_pruning = true
+                min_pop_size    = 5
+            }
+            workflow {
+                """
+                // qc_missing's own families are three equal groups of eight, which no threshold
+                // can separate. A map with unequal groups is written here instead: 10, 8, 4, 2.
+                def dir    = java.nio.file.Files.createTempDirectory('freq_minsize').toFile()
+                def popmap = new File(dir, 'qc_missing.popmap.tsv')
+                def names  = ['popBig'] * 10 + ['popMid'] * 8 + ['popSmall'] * 4 + ['popTiny'] * 2
+                def lines  = ['#FID\\tIID\\tPOP']
+                (0..23).each { i ->
+                    lines << "pop\${(int)(i / 8) + 1}\\tsample\${String.format('%02d', i + 1)}\\t\${names[i]}"
+                }
+                popmap.text = lines.join('\\n') + '\\n'
+
+                input[0] = channel.of([
+                    [ id:'qc_missing', panel:'qc', popmap:true ],
+                    file("\${projectDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                input[1] = channel.empty()
+                input[2] = channel.of([ [ id:'qc_missing', panel:'raw', popmap:true ], file(popmap.absolutePath) ])
+                """
+            }
+        }
+        then {
+            def data = path(workflow.out.frq_strat[0][1]).readLines()[1..-1]
+                .collect { line -> line.split(/\s+/).findAll { field -> field } }
+            def report = path(workflow.out.size_report[0][1]).readLines()
+            assertAll(
+                { assert workflow.success },
+                // 10 and 8 reach a floor of five; 4 and 2 do not
+                { assert data.collect { f -> f[2] }.unique().sort() == ['popBig', 'popMid'] },
+                { assert data.size() == 48 },
+                // and the run says which populations it dropped, rather than only shrinking
+                { assert report.any { line -> line.startsWith('popSmall') && line.contains('dropped') } },
+                { assert report.any { line -> line.startsWith('popTiny') && line.contains('dropped') } },
+                { assert report.any { line -> line.startsWith('popBig') && line.contains('retained') } },
+                // the keep list must hold exactly the 18 animals of the retained populations
+                { assert path(workflow.out.keep[0][1]).readLines().size() == 18 }
+            )
+        }
+    }
+
+    test("two datasets are grouped and counted independently") {
+        when {
+            params {
+                skip_freq       = false
+                skip_ld_pruning = true
+                min_pop_size    = 2
+            }
+            workflow {
+                """
+                input[0] = channel.of(
+                    [
+                        [ id:'toy', panel:'qc', popmap:false ],
+                        file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                        file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                        file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true)
+                    ],
+                    [
+                        [ id:'qc_missing', panel:'qc', popmap:false ],
+                        file("\${projectDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                        file("\${projectDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                        file("\${projectDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                    ]
+                )
+                input[1] = channel.empty()
+                input[2] = channel.of(
+                    [ [ id:'toy', panel:'raw', popmap:false ], [] ],
+                    [ [ id:'qc_missing', panel:'raw', popmap:false ], [] ]
+                )
+                """
+            }
+        }
+        then {
+            def byId = workflow.out.frq_strat.collectEntries { item -> [ (item[0].id), path(item[1]).readLines() ] }
+            def rowsOf = { lines -> lines[1..-1].collect { line -> line.split(/\s+/).findAll { f -> f } } }
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.frq_strat.size() == 2 },
+                { assert byId.keySet().sort() == ['qc_missing', 'toy'] },
+                // Different datasets must not share a grouping or a variant count. toy keeps six
+                // of seven families over 3,000 variants; qc_missing keeps all three over 24.
+                { assert rowsOf(byId['toy']).size() == 18000 },
+                { assert rowsOf(byId['qc_missing']).size() == 72 },
+                { assert rowsOf(byId['toy']).collect { f -> f[2] }.unique().size() == 6 },
+                { assert rowsOf(byId['qc_missing']).collect { f -> f[2] }.unique().sort() == ['pop1', 'pop2', 'pop3'] },
+                // one set of map artefacts per dataset, not one shared set
+                { assert workflow.out.within.size() == 2 },
+                { assert workflow.out.popmap_qc.size() == 2 }
+            )
+        }
+    }
+
+    test("LD pruning enabled computes frequencies on the pruned panel") {
+        when {
+            params {
+                skip_freq       = false
+                skip_ld_pruning = false
+                min_pop_size    = 2
+            }
+            workflow {
+                """
+                // The two panels are deliberately different filesets with the same dataset name,
+                // so the variant count in the output identifies which one was used.
+                input[0] = channel.of([
+                    [ id:'ds', panel:'qc', popmap:false ],
+                    file("\${projectDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                input[1] = channel.of([
+                    [ id:'ds', panel:'pruned', popmap:false ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true)
+                ])
+                input[2] = channel.of([ [ id:'ds', panel:'raw', popmap:false ], [] ])
+                """
+            }
+        }
+        then {
+            def data = path(workflow.out.frq_strat[0][1]).readLines()[1..-1]
+                .collect { line -> line.split(/\s+/).findAll { field -> field } }
+            assertAll(
+                { assert workflow.success },
+                // toy's 3,000 variants and six retained families, not qc_missing's 24 and three
+                { assert data.collect { f -> f[1] }.unique().size() == 3000 },
+                { assert data.collect { f -> f[2] }.unique().sort() == ['FAM_PopA', 'FAM_PopB', 'FAM_PopC', 'FAM_PopD', 'FAM_PopE', 'FAM_PopG'] },
+                { assert workflow.out.frq_strat[0][0].panel == 'pruned' }
+            )
+        }
+    }
+
+    test("a failing population map stops the run with the reason") {
+        when {
+            params {
+                skip_freq       = false
+                skip_ld_pruning = true
+                min_pop_size    = 2
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'toy', panel:'qc', popmap:true ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true)
+                ])
+                input[1] = channel.empty()
+                input[2] = channel.of([
+                    [ id:'toy', panel:'raw', popmap:true ],
+                    file("\${projectDir}/assets/test_data/toy_bad.popmap.tsv", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                // The check itself succeeds and publishes its report; the gate in the subworkflow
+                // is what stops the run, so that the user can read what was wrong.
+                { assert !workflow.success },
+                { assert workflow.stdout.any { line -> line.contains('Population map check failed') } ||
+                         workflow.errorReport.contains('Population map check failed') }
+            )
+        }
+    }
+
+    test("skip_freq produces nothing") {
+        when {
+            params {
+                skip_freq = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'toy', panel:'qc', popmap:false ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true)
+                ])
+                input[1] = channel.empty()
+                input[2] = channel.of([ [ id:'toy', panel:'raw', popmap:false ], [] ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.frq_strat.size() == 0 },
+                { assert workflow.out.popmap_qc.size() == 0 },
+                { assert workflow.out.within.size() == 0 }
+            )
+        }
+    }
+
+    test("toy - stub") {
+        options "-stub"
+        when {
+            params {
+                skip_freq       = false
+                skip_ld_pruning = true
+                min_pop_size    = 2
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'toy', panel:'qc', popmap:false ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true)
+                ])
+                input[1] = channel.empty()
+                input[2] = channel.of([ [ id:'toy', panel:'raw', popmap:false ], [] ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.frq_strat.size() == 1 }
+            )
+        }
+    }
+}

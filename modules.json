@@ -5,9 +5,45 @@
         "https://github.com/nf-core/modules.git": {
             "modules": {
                 "nf-core": {
+                    "admixture": {
+                        "branch": "master",
+                        "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+                        "installed_by": ["modules"],
+                        "patch": "modules/nf-core/admixture/admixture.diff"
+                    },
                     "multiqc": {
                         "branch": "master",
                         "git_sha": "98403d15b0e50edae1f3fec5eae5e24982f1fade",
+                        "installed_by": ["modules"]
+                    },
+                    "plink/extract": {
+                        "branch": "master",
+                        "git_sha": "42e3c22ed53ae4f69858378a1e17f92d5645383d",
+                        "installed_by": ["modules"]
+                    },
+                    "plink/homozyg": {
+                        "branch": "master",
+                        "git_sha": "b65ed91c4031ebf813dcd937608479c4f3ab62cc",
+                        "installed_by": ["modules"]
+                    },
+                    "plink/indeppairwise": {
+                        "branch": "master",
+                        "git_sha": "42e3c22ed53ae4f69858378a1e17f92d5645383d",
+                        "installed_by": ["modules"]
+                    },
+                    "plink2/filter": {
+                        "branch": "master",
+                        "git_sha": "0d8de0f142e06895e2a32830b0c568bb454aed9b",
+                        "installed_by": ["modules"]
+                    },
+                    "plink2/makepgen": {
+                        "branch": "master",
+                        "git_sha": "87879cb1d7c39c6d131ccb8ddcd1cfbdb1ba89e0",
+                        "installed_by": ["modules"]
+                    },
+                    "plink2/pca": {
+                        "branch": "master",
+                        "git_sha": "0d8de0f142e06895e2a32830b0c568bb454aed9b",
                         "installed_by": ["modules"]
                     }
                 }

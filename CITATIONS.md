@@ -10,7 +10,17 @@
 
 ## Pipeline tools
 
+- [ADMIXTURE](https://pubmed.ncbi.nlm.nih.gov/19648217/)
 
+  > Alexander DH, Novembre J, Lange K. Fast model-based estimation of ancestry in unrelated individuals. Genome Res. 2009 Sep;19(9):1655-64. doi: 10.1101/gr.094052.109. PubMed PMID: 19648217.
+
+  > Alexander DH, Lange K. Enhancements to the ADMIXTURE algorithm for individual ancestry estimation. BMC Bioinformatics. 2011 Jun 18;12:246. doi: 10.1186/1471-2105-12-246. PubMed PMID: 21682921.
+
+- [PLINK](https://pubmed.ncbi.nlm.nih.gov/17701901/)
+
+  > Purcell S, Neale B, Todd-Brown K, Thomas L, Ferreira MAR, Bender D, Maller J, Sklar P, de Bakker PIW, Daly MJ, Sham PC. PLINK: a tool set for whole-genome association and population-based linkage analyses. Am J Hum Genet. 2007 Sep;81(3):559-75. doi: 10.1086/519795. PubMed PMID: 17701901.
+
+  > Chang CC, Chow CC, Tellier LCAM, Vattikuti S, Purcell SM, Lee JJ. Second-generation PLINK: rising to the challenge of larger and richer datasets. GigaScience. 2015;4:7. doi: 10.1186/s13742-015-0047-8. PubMed PMID: 25722852.
 
 - [MultiQC](https://pubmed.ncbi.nlm.nih.gov/27312411/)
 

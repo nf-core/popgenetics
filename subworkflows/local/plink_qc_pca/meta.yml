@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "plink_qc_pca"
+description: |
+  Genotype quality control, LD pruning and principal component analysis of a PLINK 1 binary
+  fileset. The engine for each step is fixed by measurement: QC and PCA in PLINK 2, LD
+  pruning and variant extraction in PLINK 1.9, because PLINK 2 --indep-pairwise does not
+  reproduce the PLINK 1.9 prune list.
+keywords:
+  - plink
+  - qc
+  - ld pruning
+  - pca
+  - population structure
+
+components:
+  - qc/summary
+  - plink2/filter
+  - plink/indeppairwise
+  - plink/extract
+  - plink2/makepgen
+  - plink2/pca
+
+input:
+  - ch_genotypes:
+      type: file
+      description: |
+        Channel of PLINK 1 binary filesets, one element per dataset.
+        Structure: [ val(meta), path(bed), path(bim), path(fam) ]
+        The three files must share a basename, because plink/extract and plink2/filter
+        rebuild a --bfile prefix from it.
+
+output:
+  - qc:
+      type: file
+      description: |
+        The fileset after the three QC filters, tagged meta.panel = 'qc'.
+        Structure: [ val(meta), path(bed), path(bim), path(fam) ]
+  - pruned:
+      type: file
+      description: |
+        The LD-pruned fileset, tagged meta.panel = 'pruned'. When LD pruning is skipped
+        this is the QC fileset unchanged.
+        Structure: [ val(meta), path(bed), path(bim), path(fam) ]
+  - prune_in:
+      type: file
+      description: |
+        The retained marker list from --indep-pairwise. Empty when pruning is skipped.
+        Structure: [ val(meta), path(prune.in) ]
+  - prune_out:
+      type: file
+      description: |
+        The removed marker list from --indep-pairwise. Empty when pruning is skipped, and an
+        empty file when nothing reached the r2 threshold.
+        Structure: [ val(meta), path(prune.out) ]
+  - summary:
+      type: file
+      description: |
+        One row per filtering stage with the variant and animal counts and the change from the
+        stage above, plus the options that were in force.
+        Structure: [ val(meta), path(qc_summary.tsv) ]
+  - eigenvec:
+      type: file
+      description: |
+        Principal component scores, one row per animal.
+        Structure: [ val(meta), path(eigenvec) ]
+  - eigenval:
+      type: file
+      description: |
+        Eigenvalues, one per requested principal component.
+        Structure: [ val(meta), path(eigenval) ]
+  - logs:
+      type: file
+      description: |
+        PLINK logs recording the options that were actually in force.
+        Structure: [ val(meta), path(log) ]
+
+authors:
+  - "@malghuraybi"
+maintainers:
+  - "@malghuraybi"

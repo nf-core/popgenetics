@@ -1,0 +1,132 @@
+{
+    "toy - treemix.gz - root PopA": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix.gz:md5,c807dcec2a61aca5c960af309516626c"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_validate.tsv:md5,f65374e66d80957c3a14b6da508844a5"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_validate.json:md5,9132cf4ba37110783d1d589a398561b5"
+                    ]
+                ],
+                "3": [
+                    "versions.yml:md5,69ebc22ac0d2ea7b6a09b6721e9e2543"
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_validate.json:md5,9132cf4ba37110783d1d589a398561b5"
+                    ]
+                ],
+                "report": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_validate.tsv:md5,f65374e66d80957c3a14b6da508844a5"
+                    ]
+                ],
+                "treemix": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix.gz:md5,c807dcec2a61aca5c960af309516626c"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,69ebc22ac0d2ea7b6a09b6721e9e2543"
+                ]
+            }
+        ],
+        "timestamp": "2026-11-15T02:18:21.672627749",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "toy - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix.gz:md5,c807dcec2a61aca5c960af309516626c"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_validate.tsv:md5,8ae00e8ba761eeed324ae975d0d8643f"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_validate.json:md5,3e3ccef95869b1e39f8a43b894e6b17a"
+                    ]
+                ],
+                "3": [
+                    "versions.yml:md5,69ebc22ac0d2ea7b6a09b6721e9e2543"
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_validate.json:md5,3e3ccef95869b1e39f8a43b894e6b17a"
+                    ]
+                ],
+                "report": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix_validate.tsv:md5,8ae00e8ba761eeed324ae975d0d8643f"
+                    ]
+                ],
+                "treemix": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treemix.gz:md5,c807dcec2a61aca5c960af309516626c"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,69ebc22ac0d2ea7b6a09b6721e9e2543"
+                ]
+            }
+        ],
+        "timestamp": "2026-11-15T02:18:32.947099301",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

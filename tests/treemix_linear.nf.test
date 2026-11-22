@@ -1,0 +1,48 @@
+nextflow_pipeline {
+    name "Test TreeMix default linear selection"
+    script "../main.nf"
+    config "./treemix.config"
+    tag "pipeline"
+    tag "treemix"
+
+    test("default linear method and replicate count select m without bootstrap") {
+        when {
+            params {
+                def data = new File(baseDir.toString(), 'assets/test_data').absolutePath
+                def sheet = new File(java.nio.file.Files.createTempDirectory('popgenetics_treemix_linear').toFile(), 'samplesheet.csv')
+                sheet.text = "dataset,bed,bim,fam,popmap\n" +
+                    "toy,${data}/toy.bed,${data}/toy.bim,${data}/toy.fam,${data}/toy.popmap.tsv\n"
+                input = sheet.absolutePath
+                outdir = "$outputDir"
+                skip_genotype_qc = true
+                skip_pca = true
+                skip_admixture = true
+                skip_roh = true
+                skip_freq = false
+                skip_treemix = false
+                skip_ld_pruning = false
+                min_pop_size = 2
+                ld_r2 = 0.8
+                treemix_root = 'PopA'
+                treemix_block_size = 10
+            }
+        }
+        then {
+            def root = new File(params.outdir.toString(), 'treemix/toy')
+            def status = new groovy.json.JsonSlurper().parse(new File(root, 'optm/toy.optm_status.json'))
+            def selection = new groovy.json.JsonSlurper().parse(new File(root, 'best/toy.selection.json'))
+            assertAll(
+                { assert workflow.success },
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match() },
+                { assert status.method == 'linear' },
+                { assert status.status == 'ok' },
+                { assert selection.m_source == 'optm' },
+                { assert selection.m in 0..5 },
+                { assert selection.n_sweep_runs == 30 },
+                { assert selection.n_final_runs == 5 },
+                { assert new File(root, 'plots/toy.tree.png').length() > 0 },
+                { assert new File(root, 'best/toy.best.llik').exists() }
+            )
+        }
+    }
+}

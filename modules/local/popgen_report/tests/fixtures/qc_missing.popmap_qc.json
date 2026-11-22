@@ -1,0 +1,20 @@
+{
+  "dataset": "qc_missing",
+  "status": "PASS",
+  "message": "no STOP problems",
+  "n_animals_fam": 24,
+  "n_animals_popmap": 24,
+  "n_animals_missing": 0,
+  "n_animals_not_in_fam": 0,
+  "n_populations": 3,
+  "min_animals_per_population_treemix": 2,
+  "populations_treemix": [
+    "pop1",
+    "pop2",
+    "pop3"
+  ],
+  "populations_excluded_treemix": [],
+  "n_stop": 0,
+  "n_warn": 0,
+  "report": "qc_missing.popmap_qc_report.tsv"
+}

@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: custom_treemixselect
+description: "Pick the best of several TreeMix runs by log-likelihood and write likelihood tables, the best tree and its migration edges"
+keywords: [treemix, likelihood, replicates, selection, newick]
+tools:
+  - python:
+      description: Python programming language (standard library only)
+      homepage: "https://www.python.org"
+      documentation: "https://docs.python.org/3/"
+      licence: [PSF-2.0]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information
+          e.g. [ id:'cohort_a' ]
+    - final_runs:
+        type: file
+        description: All output files of the final TreeMix runs (same m)
+        pattern: "*"
+        ontologies: []
+    - sweep_runs:
+        type: file
+        description: "Optional .llik and .log files of the sweep runs, for the likelihood table. Pass [] to skip."
+        pattern: "*"
+        ontologies: []
+output:
+  likelihoods:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.likelihoods.tsv":
+          type: file
+          description: "stage, run, m, replicate, seed, ln_likelihood, is_best"
+          pattern: "*.likelihoods.tsv"
+          ontologies:
+            - edam: "http://edamontology.org/format_3475"
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.selection.json":
+          type: file
+          description: "Best run, its seed and likelihood, ties and the spread between replicates"
+          pattern: "*.selection.json"
+          ontologies:
+            - edam: "http://edamontology.org/format_3464"
+  newick:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.best.nwk":
+          type: file
+          description: Tree of the best run
+          pattern: "*.best.nwk"
+          ontologies:
+            - edam: "http://edamontology.org/format_1910"
+  migration_edges:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.migration_edges.tsv":
+          type: file
+          description: Migration edges of the best run
+          pattern: "*.migration_edges.tsv"
+          ontologies:
+            - edam: "http://edamontology.org/format_3475"
+  best:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "best/*":
+          type: file
+          description: "Copies of all files of the best run, named PREFIX.best.*"
+          pattern: "best/*"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+authors:
+  - "@NouraMalharbi"
+maintainers:
+  - "@NouraMalharbi"

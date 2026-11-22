@@ -1,0 +1,262 @@
+nextflow_workflow {
+
+    name "Test Subworkflow ADMIXTURE_ANCESTRY"
+    script "../main.nf"
+    workflow "ADMIXTURE_ANCESTRY"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "admixture_ancestry"
+
+    // ADMIXTURE was checked against both fixtures directly before these tests were written:
+    // plink_simulated (200 animals, 220 variants) converges at K = 2 and K = 3, and
+    // qc_missing (24 animals, 24 variants) converges at K = 2 despite its missing calls.
+    //
+    // The cross-validation values themselves are deliberately NOT snapshotted. ADMIXTURE's
+    // result depends on floating-point reduction order, which is why the specification pins
+    // cpus = 1 as a fidelity requirement; a snapshot of those floats would be a test of the
+    // test machine. Structure, counts and ordering are asserted instead.
+    test("plink_simulated - a K 2 to 3 sweep on the QC panel") {
+        when {
+            params {
+                skip_admixture   = false
+                skip_ld_pruning  = true
+                admixture_k_min  = 2
+                admixture_k_max  = 3
+                admixture_cv     = 5
+                admixture_seed   = 43
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'plink_simulated', panel:'qc', popmap:false ],
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bed', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bim', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                ])
+                input[1] = channel.empty()
+                """
+            }
+        }
+        then {
+            def q3   = workflow.out.q.find { item -> item[0].k == 3 }
+            def rows = path(q3[1]).readLines()
+            def cv   = path(workflow.out.cv[0][1]).readLines()
+            assertAll(
+                { assert workflow.success },
+
+                // one task per K, on both output channels and the log
+                { assert workflow.out.q.size() == 2 },
+                { assert workflow.out.p.size() == 2 },
+                { assert workflow.out.logs.size() == 2 },
+                { assert workflow.out.q.collect { item -> item[0].k }.sort() == [2, 3] },
+
+                // meta.id is restored to the dataset name and the borrowed key is gone
+                { assert workflow.out.q.every { item -> item[0].id == 'plink_simulated' } },
+                { assert workflow.out.q.every { item -> !item[0].containsKey('dataset') } },
+
+                // ADMIXTURE names its outputs after the staged bed, so all three agree
+                { assert q3[1].endsWith('plink_simulated.3.Q') },
+                { assert workflow.out.logs.every { item -> item[1].endsWith(".${item[0].k}.log") } },
+
+                // the Q matrix: one row per animal, one column per ancestral population,
+                // each row a set of fractions summing to 1
+                { assert rows.size() == 200 },
+                { assert rows[0].trim().split(/\s+/).size() == 3 },
+                { assert rows.every { line ->
+                    def total = line.trim().split(/\s+/).collect { value -> value as Double }.sum()
+                    Math.abs(total - 1.0d) < 1e-5
+                } },
+
+                // one CV table for the dataset, a header plus one row per K, in K order
+                { assert workflow.out.cv.size() == 1 },
+                { assert cv[0] == 'K\tCV_Error' },
+                { assert cv.size() == 3 },
+                { assert cv[1].split('\t')[0] == '2' && cv[2].split('\t')[0] == '3' },
+                { assert cv[1..2].every { line ->
+                    def value = line.split('\t')[1] as Double
+                    value > 0.0d && value < 2.0d
+                } },
+                { assert path(workflow.out.cv_raw[0][1]).readLines().size() == 2 }
+            )
+        }
+    }
+
+    test("two datasets are swept independently") {
+        when {
+            params {
+                skip_admixture   = false
+                skip_ld_pruning  = true
+                admixture_k_min  = 2
+                admixture_k_max  = 2
+                admixture_cv     = 5
+                admixture_seed   = 43
+            }
+            workflow {
+                """
+                input[0] = channel.of(
+                    [
+                        [ id:'plink_simulated', panel:'qc', popmap:false ],
+                        file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bed', checkIfExists: true),
+                        file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bim', checkIfExists: true),
+                        file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                    ],
+                    [
+                        [ id:'qc_missing', panel:'qc', popmap:false ],
+                        file("\${projectDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                        file("\${projectDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                        file("\${projectDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                    ]
+                )
+                input[1] = channel.empty()
+                """
+            }
+        }
+        then {
+            // the two fixtures have different animal counts, so a dataset mix-up would show up
+            // as the wrong number of rows rather than needing a name comparison alone
+            def by_id = workflow.out.q.collectEntries { item -> [ (item[0].id): path(item[1]).readLines().size() ] }
+            def cv_by_id = workflow.out.cv.collectEntries { item -> [ (item[0].id): path(item[1]).readLines() ] }
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.q.size() == 2 },
+                { assert by_id['plink_simulated'] == 200 },
+                { assert by_id['qc_missing'] == 24 },
+
+                // one table per dataset, not one table for both
+                { assert workflow.out.cv.size() == 2 },
+                { assert cv_by_id.keySet().sort() == ['plink_simulated', 'qc_missing'] },
+                { assert cv_by_id.values().every { lines -> lines.size() == 2 } },
+                { assert workflow.out.cv.collect { item -> file(item[1]).name }.unique().size() == 2 }
+            )
+        }
+    }
+
+    test("LD pruning enabled takes the pruned panel instead") {
+        when {
+            params {
+                skip_admixture   = false
+                skip_ld_pruning  = false
+                admixture_k_min  = 2
+                admixture_k_max  = 2
+                admixture_cv     = 5
+                admixture_seed   = 43
+            }
+            workflow {
+                """
+                // the QC panel here is the 24-animal fixture and the pruned panel is the
+                // 200-animal one, which is the reverse of any real run, so the row count alone
+                // identifies which channel the subworkflow consumed
+                input[0] = channel.of([
+                    [ id:'qc_missing', panel:'qc', popmap:false ],
+                    file("\${projectDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                input[1] = channel.of([
+                    [ id:'plink_simulated', panel:'pruned', popmap:false ],
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bed', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bim', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.q.size() == 1 },
+                { assert workflow.out.q[0][0].id == 'plink_simulated' },
+                { assert path(workflow.out.q[0][1]).readLines().size() == 200 }
+            )
+        }
+    }
+
+    test("admixture_k_max below admixture_k_min - fails with a readable message") {
+        when {
+            params {
+                skip_admixture   = false
+                skip_ld_pruning  = true
+                admixture_k_min  = 5
+                admixture_k_max  = 3
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'qc_missing', panel:'qc', popmap:false ],
+                    file("\${projectDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                input[1] = channel.empty()
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.stdout.any { line -> line.contains('is below --admixture_k_min') } ||
+                         workflow.errorReport.contains('is below --admixture_k_min') }
+            )
+        }
+    }
+
+    test("skip_admixture - nothing runs") {
+        when {
+            params {
+                skip_admixture = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'qc_missing', panel:'qc', popmap:false ],
+                    file("\${projectDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                input[1] = channel.empty()
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.q.size() == 0 },
+                { assert workflow.out.p.size() == 0 },
+                { assert workflow.out.logs.size() == 0 },
+                { assert workflow.out.cv.size() == 0 },
+                { assert workflow.out.cv_raw.size() == 0 }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            params {
+                skip_admixture   = false
+                skip_ld_pruning  = true
+                admixture_k_min  = 2
+                admixture_k_max  = 3
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'qc_missing', panel:'qc', popmap:false ],
+                    file("\${projectDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                input[1] = channel.empty()
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.logs.size() == 2 },
+                { assert workflow.out.cv.size() == 1 }
+            )
+        }
+    }
+}

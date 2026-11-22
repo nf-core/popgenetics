@@ -1,0 +1,4 @@
+PC	Eigenvalue	PercentOfSuppliedEigenvalues	CumulativePercent
+PC1	5	50.0	50.0
+PC2	3	30.0	80.0
+PC3	2	20.0	100.0

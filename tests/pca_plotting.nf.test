@@ -1,0 +1,80 @@
+nextflow_pipeline {
+    name "PCA plotting pipeline integration"
+    script "../main.nf"
+    tag "pipeline"
+    tag "pca_plotting"
+
+    test("PCA plotting uses POP and publishes 2D and 3D PNG with separate colours") {
+        when {
+            params {
+                def sheet = new File(java.nio.file.Files.createTempDirectory('popgenetics_pca_sheet').toFile(), 'samplesheet.csv')
+                def panel = System.getenv('POPMAP_PCA_TEST_BFILE') ?: 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated'
+                sheet.text = "dataset,bed,bim,fam,popmap\n" +
+                    "plink_simulated,${panel}.bed,${panel}.bim,${panel}.fam,${baseDir}/assets/test_data/plink_simulated.popmap.tsv\n"
+                input = sheet.absolutePath
+                outdir = "$outputDir"
+                skip_genotype_qc = true
+                skip_ld_pruning = true
+                skip_admixture = true
+                skip_freq = true
+                skip_treemix = true
+                skip_roh = true
+                pca_n = 3
+                pcs_plot = '1-2,2-3'
+                pca_cluster_k = 3
+                pca_plot_3d = true
+                pcs_plot_3d = '3,1,2'
+                min_pop_size = 99
+            }
+        }
+        then {
+            def plots = new File("${params.outdir}/pca/plots")
+            def samples = new File(plots, 'plink_simulated.pca_samples_with_PCs_and_clusters.tsv').readLines()
+            def colours = new File("${params.outdir}/pipeline_info/plink_simulated.pca_population_colours.tsv").readLines()
+            assertAll(
+                { assert workflow.success },
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match() },
+                { assert plots.listFiles().count { it.name.endsWith('.png') } == 7 },
+                { assert plots.listFiles().findAll { it.name.endsWith('.png') }.every { it.length() > 1000 } },
+                { assert !plots.listFiles().any { it.name.endsWith('.pdf') || it.name.contains('_colours') } },
+                { assert new File(plots, 'plink_simulated.pca_PC1_PC2_by_FID.png').exists() },
+                { assert new File(plots, 'plink_simulated.pca_PC2_PC3_by_cluster.png').exists() },
+                { assert new File(plots, 'plink_simulated.pca_3D_PC3_PC1_PC2_by_FID.png').exists() },
+                { assert new File(plots, 'plink_simulated.pca_3D_PC3_PC1_PC2_by_cluster.png').exists() },
+                { assert samples.size() == 201 },
+                { assert samples[0].split('\t').contains('POP') },
+                { assert colours[0] == 'POP\tColour' },
+                { assert colours.drop(1).collect { it.split('\t')[0] }.sort() == ['PopEast', 'PopNorth', 'PopSouth', 'PopWest'] },
+                { assert new File("${params.outdir}/pipeline_info/plink_simulated.pca_cluster_colours.tsv").readLines().size() == 4 }
+            )
+        }
+    }
+
+    test("skip_pca disables plotting without requiring a cluster count") {
+        when {
+            params {
+                def sheet = new File(java.nio.file.Files.createTempDirectory('popgenetics_pca_skip').toFile(), 'samplesheet.csv')
+                sheet.text = "dataset,bed,bim,fam,popmap\n" +
+                    "toy,${baseDir}/assets/test_data/toy.bed,${baseDir}/assets/test_data/toy.bim,${baseDir}/assets/test_data/toy.fam,\n"
+                input = sheet.absolutePath
+                outdir = "$outputDir"
+                skip_genotype_qc = true
+                skip_ld_pruning = true
+                skip_pca = true
+                pca_cluster_k = null
+                skip_admixture = true
+                skip_freq = true
+                skip_treemix = true
+                skip_roh = true
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match() },
+                { assert !new File("${params.outdir}/pca/plots").exists() },
+                { assert !new File("${params.outdir}/pipeline_info/toy.pca_population_colours.tsv").exists() }
+            )
+        }
+    }
+}

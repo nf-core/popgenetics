@@ -1,0 +1,91 @@
+name: qc_metrics
+description: |
+  Per-animal missingness (.smiss), per-variant missingness (.vmiss) and allele frequencies
+  (.afreq) of the genotype fileset that enters genotype QC, from one `plink2 --missing --freq`
+  call. No filter is applied. The tables feed the QC section of the scientific report.
+keywords:
+  - plink2
+  - missingness
+  - allele frequency
+  - qc
+tools:
+  - plink2:
+      description: Whole-genome association and population-based linkage analyses
+      homepage: https://www.cog-genomics.org/plink/2.0/
+      documentation: https://www.cog-genomics.org/plink/2.0/basic_stats#missing
+      licence: ["GPL v3"]
+      identifier: biotools:plink2
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+    - bed:
+        type: file
+        description: PLINK 1 binary genotype file
+        pattern: "*.bed"
+    - bim:
+        type: file
+        description: PLINK 1 variant file
+        pattern: "*.bim"
+    - fam:
+        type: file
+        description: PLINK 1 sample file
+        pattern: "*.fam"
+output:
+  smiss:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "*.smiss":
+          type: file
+          description: Per-animal missing call counts and rate (F_MISS)
+          pattern: "*.smiss"
+  vmiss:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "*.vmiss":
+          type: file
+          description: Per-variant missing call counts and rate (F_MISS)
+          pattern: "*.vmiss"
+  afreq:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "*.afreq":
+          type: file
+          description: Per-variant ALT allele frequency (ALT_FREQS) and observation count
+          pattern: "*.afreq"
+  log:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "*.log":
+          type: file
+          description: PLINK 2 log
+          pattern: "*.log"
+  versions_plink2:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - plink2:
+          type: string
+          description: The tool name
+      - "plink2 --version":
+          type: string
+          description: The tool version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - plink2:
+          type: string
+          description: The tool name
+      - "plink2 --version":
+          type: string
+          description: The tool version
+authors:
+  - "@malghuraybi"
+maintainers:
+  - "@malghuraybi"

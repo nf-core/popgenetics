@@ -1,0 +1,40 @@
+nextflow_pipeline {
+    name "MultiQC subset title"
+    script "../main.nf"
+    tag "pipeline"
+    tag "multiqc_title"
+
+    test("MultiQC title uses the subset name and overrides a custom title") {
+        when {
+            params {
+                def data = new File(baseDir.toString(), 'assets/test_data').absolutePath
+                def tmp = java.nio.file.Files.createTempDirectory('popgenetics_multiqc_title').toFile()
+                def sheet = new File(tmp, 'samplesheet.csv')
+                sheet.text = "dataset,bed,bim,fam,popmap\n" +
+                    "subset_title_test,${data}/toy.bed,${data}/toy.bim,${data}/toy.fam,\n"
+                def custom = new File(tmp, 'custom.yml')
+                custom.text = "title: Old_title\nreport_comment: Subset_title_custom_comment\n"
+                input = sheet.absolutePath
+                outdir = "$outputDir"
+                multiqc_config = custom.absolutePath
+                skip_genotype_qc = true
+                skip_ld_pruning = true
+                skip_pca = true
+                skip_admixture = true
+                skip_freq = true
+                skip_treemix = true
+                skip_roh = true
+            }
+        }
+        then {
+            def html = new File("${params.outdir}/multiqc/multiqc_report.html").text
+            assertAll(
+                { assert workflow.success },
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match() },
+                { assert (html =~ /(?s)<title>[^<]*subset_title_test[^<]*<\/title>/).find() },
+                { assert html.contains('Subset_title_custom_comment') },
+                { assert !html.contains('Old_title') }
+            )
+        }
+    }
+}

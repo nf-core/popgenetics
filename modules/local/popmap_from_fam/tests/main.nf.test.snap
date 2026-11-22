@@ -1,0 +1,19 @@
+{
+    "plink_simulated.fam - population is the FID": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "plink_simulated"
+                    },
+                    "plink_simulated.popmap.tsv:md5,1089c4d378c658423c8f0b45817e1ab4"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-16T23:10:05.400357331",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

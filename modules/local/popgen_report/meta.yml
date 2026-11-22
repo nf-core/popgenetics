@@ -1,0 +1,100 @@
+name: popgen_report
+description: |
+  Self-contained scientific report for one dataset, built only from that run's outputs. Each
+  analysis section has one state: ran, skipped (by its parameter), missing (enabled but an
+  expected output never arrived) or failed_check (outputs present but inconsistent). Every value
+  shown is also written to report_data.json.
+keywords:
+  - report
+  - population genetics
+  - qc
+  - visualisation
+tools:
+  - matplotlib:
+      description: Python plotting library
+      homepage: https://matplotlib.org
+      documentation: https://matplotlib.org/stable/
+      licence: ["PSF-based"]
+      identifier: ""
+  - pandas:
+      description: Python data analysis library
+      homepage: https://pandas.pydata.org
+      documentation: https://pandas.pydata.org/docs/
+      licence: ["BSD-3-Clause"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+    - manifest_json:
+        type: string
+        description: |
+          JSON text: `{dataset, pipeline, params, sections: {key: {enabled, skip_param, files: {role: file name or null}}}}`.
+          A null file for an enabled section marks an expected output that never arrived.
+    - report_inputs:
+        type: file
+        description: Every file named in the manifest, staged into inputs/
+        pattern: "*"
+  - report_lib:
+      type: directory
+      description: The module's bin/ directory holding the popgen_report Python package
+output:
+  html:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "*.popgen_report.html":
+          type: file
+          description: The report, one self-contained HTML file with embedded figures
+          pattern: "*.popgen_report.html"
+  json:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "*.report_data.json":
+          type: file
+          description: Every value the report shows, its section state and source files
+          pattern: "*.report_data.json"
+  figures:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "figures/*.png":
+          type: file
+          description: Each report figure as its own PNG
+          pattern: "figures/*.png"
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - python:
+          type: string
+          description: The tool name
+      - "python3 --version":
+          type: string
+          description: The tool version
+  versions_matplotlib:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - matplotlib:
+          type: string
+          description: The tool name
+      - "matplotlib.__version__":
+          type: string
+          description: The tool version
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - python:
+          type: string
+          description: The tool name
+      - "python3 --version":
+          type: string
+          description: The tool version
+authors:
+  - "@malghuraybi"
+maintainers:
+  - "@malghuraybi"

@@ -1,0 +1,39 @@
+name: popmap_from_fam
+description: Derive a population map from the FID column of a PLINK .fam file
+keywords:
+  - plink
+  - population
+  - popmap
+  - fam
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+    - fam:
+        type: file
+        description: PLINK sample information file
+        pattern: "*.fam"
+output:
+  popmap:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "*.popmap.tsv":
+          type: file
+          description: |
+            Three-column population map, `FID IID POP`, with a `#FID IID POP` header and the
+            population repeating the FID. One row per animal, in .fam order.
+          pattern: "*.popmap.tsv"
+  versions_awk:
+    - - process:
+          type: string
+          description: Name of the process that emitted the version
+      - tool:
+          type: string
+          description: Tool name
+      - version:
+          type: string
+          description: Tool version
+authors:
+  - "@malghuraybi"

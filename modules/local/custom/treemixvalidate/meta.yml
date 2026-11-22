@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: custom_treemixvalidate
+description: "Check a TreeMix allele-count file and the planned settings (root, -k, m_max) before TreeMix runs"
+keywords: [treemix, input check, validation, population genetics]
+tools:
+  - python:
+      description: Python programming language (standard library only)
+      homepage: "https://www.python.org"
+      documentation: "https://docs.python.org/3/"
+      licence: [PSF-2.0]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information
+          e.g. [ id:'cohort_a' ]
+    - treemix:
+        type: file
+        description: TreeMix allele-count file
+        pattern: "*.gz"
+        ontologies:
+          - edam: "http://edamontology.org/format_3989"
+  - root:
+      type: string
+      description: "Root population(s), comma separated, or empty when TreeMix should place the root"
+  - k:
+      type: integer
+      description: "SNPs per block (TreeMix -k), or empty for the TreeMix default (1)"
+  - m_max:
+      type: integer
+      description: "Largest m in the sweep, or empty"
+output:
+  treemix:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.gz":
+          type: file
+          description: "The input file, passed on unchanged"
+          pattern: "*.gz"
+          ontologies:
+            - edam: "http://edamontology.org/format_3989"
+  report:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.treemix_validate.tsv":
+          type: file
+          description: "Problems found: level, check, detail, action"
+          pattern: "*.treemix_validate.tsv"
+          ontologies:
+            - edam: "http://edamontology.org/format_3475"
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.treemix_validate.json":
+          type: file
+          description: "Summary with status PASS, WARN or FAIL and the populations"
+          pattern: "*.treemix_validate.json"
+          ontologies:
+            - edam: "http://edamontology.org/format_3464"
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+authors:
+  - "@NouraMalharbi"
+maintainers:
+  - "@NouraMalharbi"

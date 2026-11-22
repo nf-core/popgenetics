@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "admixture_ancestry"
+description: |
+  Run an ADMIXTURE K sweep on one genotype panel per dataset and collect the cross-validation
+  errors into one table per dataset. Carried over from the original validated workflow, which
+  reproduced the recorded CV table on two real panels. ADMIXTURE is pinned to one CPU because
+  the thread count changes the order of floating-point reductions and therefore the result.
+keywords:
+  - admixture
+  - ancestry
+  - population structure
+  - cross-validation
+
+components:
+  - admixture
+  - collect/cv
+
+input:
+  - ch_qc:
+      type: file
+      description: |
+        The unpruned panel after genotype QC, used when LD pruning is skipped.
+        Structure: [ val(meta), path(bed), path(bim), path(fam) ]
+  - ch_pruned:
+      type: file
+      description: |
+        The LD-pruned panel, used when LD pruning is enabled.
+        Structure: [ val(meta), path(bed), path(bim), path(fam) ]
+
+output:
+  - q:
+      type: file
+      description: |
+        Ancestry fractions, one row per animal in `.fam` order, one column per ancestral
+        population, for each tested K. The file carries no sample identifiers. The tested K is
+        in `meta.k`.
+        Structure: [ val(meta), path(Q) ]
+  - p:
+      type: file
+      description: |
+        Allele frequencies for each inferred ancestral population, for each tested K.
+        Structure: [ val(meta), path(P) ]
+  - logs:
+      type: file
+      description: |
+        ADMIXTURE's stdout, which is the only place it prints the cross-validation error.
+        Available because of the local patch to the `admixture` module.
+        Structure: [ val(meta), path(log) ]
+  - cv:
+      type: file
+      description: |
+        Two columns, `K` and `CV_Error`, one row per K, sorted by K. One table per dataset.
+        Structure: [ val(meta), path(cv_errors.tsv) ]
+  - cv_raw:
+      type: file
+      description: |
+        The matching `CV error` lines exactly as ADMIXTURE printed them.
+        Structure: [ val(meta), path(cv_raw.txt) ]
+
+authors:
+  - "@malghuraybi"
+maintainers:
+  - "@malghuraybi"

@@ -1,0 +1,110 @@
+nextflow_process {
+
+    name "Test Process CUSTOM_TREEMIXPREP"
+    script "../main.nf"
+    process "CUSTOM_TREEMIXPREP"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "custom"
+    tag "custom/treemixprep"
+    tag "plink/freq"
+
+    test("toy - frq.strat - default drops SNPs with a population without data") {
+        setup {
+            run("PLINK_FREQ") {
+                script "../../../plink_freq/main.nf"
+                process {
+                    """
+                    input[0] = channel.of([
+                        [ id:'toy' ],
+                        file("$baseDir/assets/test_data/toy.bed", checkIfExists: true),
+                        file("$baseDir/assets/test_data/toy.bim", checkIfExists: true),
+                        file("$baseDir/assets/test_data/toy.fam", checkIfExists: true),
+                        file("$baseDir/assets/test_data/toy.within.txt", checkIfExists: true),
+                        []
+                    ])
+                    """
+                }
+            }
+        }
+        when {
+            params {
+                treemixprep_args = ''
+            }
+            process {
+                """
+                input[0] = PLINK_FREQ.out.frq_strat
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                // PopE has no genotypes at the first 30 SNPs
+                { assert path(process.out.json[0][1]).json.n_snps_dropped_low_animals == 30 },
+                { assert path(process.out.json[0][1]).json.n_snps_written == 2970 },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+
+    test("toy - frq.strat - keep-missing writes 0,0") {
+        setup {
+            run("PLINK_FREQ") {
+                script "../../../plink_freq/main.nf"
+                process {
+                    """
+                    input[0] = channel.of([
+                        [ id:'toy' ],
+                        file("$baseDir/assets/test_data/toy.bed", checkIfExists: true),
+                        file("$baseDir/assets/test_data/toy.bim", checkIfExists: true),
+                        file("$baseDir/assets/test_data/toy.fam", checkIfExists: true),
+                        file("$baseDir/assets/test_data/toy.within.txt", checkIfExists: true),
+                        []
+                    ])
+                    """
+                }
+            }
+        }
+        when {
+            params {
+                treemixprep_args = '--keep-missing'
+            }
+            process {
+                """
+                input[0] = PLINK_FREQ.out.frq_strat
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.json[0][1]).json.n_snps_written == 3000 },
+                { assert path(process.out.json[0][1]).json.n_missing_cells_written == 30 },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+
+    test("toy - stub") {
+        options "-stub"
+        when {
+            params {
+                treemixprep_args = ''
+            }
+            process {
+                """
+                input[0] = channel.of([ [ id:'toy' ], file("$baseDir/assets/test_data/toy.bim", checkIfExists: true) ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

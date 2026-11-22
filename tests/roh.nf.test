@@ -1,0 +1,159 @@
+nextflow_pipeline {
+    name "Test integrated ROH branch"
+    script "../main.nf"
+    config "./roh.config"
+    tag "pipeline"
+    tag "roh"
+
+    test("ROH alongside PCA and ADMIXTURE") {
+        when {
+            params {
+                def data = new File(baseDir.toString(), 'assets/test_data').absolutePath
+                def sheet = new File(java.nio.file.Files.createTempDirectory('popgenetics_roh').toFile(), 'samplesheet.csv')
+                sheet.text = "dataset,bed,bim,fam\nroh_parallel,${data}/roh_sim.bed,${data}/roh_sim.bim,${data}/roh_sim.fam\n"
+                input = sheet.absolutePath
+                outdir = "$outputDir"
+                skip_genotype_qc = false
+                geno = 1
+                mind = 1
+                maf = 0
+                skip_ld_pruning = true
+                skip_pca = false
+                pca_n = 2
+                skip_admixture = false
+                admixture_k_min = 2
+                admixture_k_max = 2
+                admixture_cv = 3
+                skip_freq = true
+                skip_treemix = true
+                skip_roh = false
+                roh_genome_mb = 1000
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match()
+            def root = new File(params.outdir.toString(), 'roh/roh_parallel')
+            assert new File(root, 'roh_parallel_ROH.hom').exists()
+            assert new File(root, 'F_ROH_per_individual.csv').exists()
+            assert root.listFiles().any { it.name.endsWith('.png') && it.length() > 0 }
+            def rows = new File(root, 'F_ROH_per_individual.csv').readLines()
+            assert rows.size() == 5
+            def header = rows[0].split(',')
+            def sample = rows.find { it.contains('IND01') }.split(',')
+            assert Math.abs(sample[header.findIndexOf { it == 'F_ROH' }].toDouble() - 0.010050001) < 1e-10
+            def fidRows = new File(root, 'F_ROH_estimates.csv').readLines()
+            assert fidRows.any { it.contains('FAM01') && it.contains('0.010050001') }
+            def files = getAllFilesFromDir(params.outdir, relative: true)*.toString()
+            assert files.any { it.endsWith('.eigenvec') }
+            assert files.any { it.endsWith('.Q') }
+        }
+    }
+
+    test("ROH alone uses pruned genotypes") {
+        when {
+            params {
+                def data = new File(baseDir.toString(), 'assets/test_data').absolutePath
+                def sheet = new File(java.nio.file.Files.createTempDirectory('popgenetics_roh').toFile(), 'samplesheet.csv')
+                sheet.text = "dataset,bed,bim,fam\nroh_pruned,${data}/roh_sim.bed,${data}/roh_sim.bim,${data}/roh_sim.fam\n"
+                input = sheet.absolutePath
+                outdir = "$outputDir"
+                skip_genotype_qc = true
+                geno = 1
+                mind = 1
+                maf = 0
+                skip_ld_pruning = false
+                skip_pca = true
+                pca_n = 2
+                skip_admixture = true
+                admixture_k_min = 2
+                admixture_k_max = 2
+                admixture_cv = 3
+                skip_freq = true
+                skip_treemix = true
+                skip_roh = false
+                roh_genome_mb = 2500
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match()
+            def root = new File(params.outdir.toString(), 'roh/roh_pruned')
+            assert new File(root, 'roh_pruned_ROH.hom').exists()
+            assert new File(root, 'F_ROH_per_individual.csv').exists()
+            assert root.listFiles().any { it.name.endsWith('.png') && it.length() > 0 }
+            assert new File(root, 'roh_pruned_ROH.log').text.contains('--bed roh_pruned.pruned.bed')
+            assert !new File(params.outdir.toString(), 'pca').exists()
+        }
+    }
+
+    test("No detected ROH produces valid empty summaries") {
+        when {
+            params {
+                def data = new File(baseDir.toString(), 'assets/test_data').absolutePath
+                def sheet = new File(java.nio.file.Files.createTempDirectory('popgenetics_roh').toFile(), 'samplesheet.csv')
+                sheet.text = "dataset,bed,bim,fam\nroh_empty,${data}/qc_missing.bed,${data}/qc_missing.bim,${data}/qc_missing.fam\n"
+                input = sheet.absolutePath
+                outdir = "$outputDir"
+                skip_genotype_qc = true
+                geno = 1
+                mind = 1
+                maf = 0
+                skip_ld_pruning = true
+                skip_pca = true
+                pca_n = 2
+                skip_admixture = true
+                admixture_k_min = 2
+                admixture_k_max = 2
+                admixture_cv = 3
+                skip_freq = true
+                skip_treemix = true
+                skip_roh = false
+                roh_genome_mb = 2500
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match()
+            def root = new File(params.outdir.toString(), 'roh/roh_empty')
+            assert new File(root, 'roh_empty_ROH.hom').exists()
+            assert new File(root, 'F_ROH_per_individual.csv').exists()
+            assert root.listFiles().any { it.name.endsWith('.png') && it.length() > 0 }
+            assert new File(root, 'F_ROH_per_individual.csv').readLines().size() == 1
+            assert new File(root, 'ROH_no_segments.png').length() > 0
+        }
+    }
+
+    test("Skipped ROH needs no genome size") {
+        when {
+            params {
+                def data = new File(baseDir.toString(), 'assets/test_data').absolutePath
+                def sheet = new File(java.nio.file.Files.createTempDirectory('popgenetics_roh').toFile(), 'samplesheet.csv')
+                sheet.text = "dataset,bed,bim,fam\nroh_skipped,${data}/qc_missing.bed,${data}/qc_missing.bim,${data}/qc_missing.fam\n"
+                input = sheet.absolutePath
+                outdir = "$outputDir"
+                skip_genotype_qc = true
+                geno = 1
+                mind = 1
+                maf = 0
+                skip_ld_pruning = true
+                skip_pca = true
+                pca_n = 2
+                skip_admixture = true
+                admixture_k_min = 2
+                admixture_k_max = 2
+                admixture_cv = 3
+                skip_freq = true
+                skip_treemix = true
+                skip_roh = true
+                roh_genome_mb = null
+            }
+        }
+        then {
+            assert workflow.success
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_popgenetics_software_mqc_versions.yml")).match()
+            def root = new File(params.outdir.toString(), 'roh/roh_skipped')
+            assert !root.exists()
+        }
+    }
+}

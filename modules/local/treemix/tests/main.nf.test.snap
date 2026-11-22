@@ -1,0 +1,187 @@
+{
+    "toy - treemix.gz - m 1, fixed seed": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "toy"
+                    },
+                    "toy.llik:md5,30ee481a5a5b15a1b2443341e33e558f"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "toy"
+                    },
+                    "toy.treeout.gz:md5,fe2750c9cc6e46358de6fbeb5c041322"
+                ]
+            ],
+            [
+                [
+                    "TREEMIX",
+                    "treemix",
+                    "TreeMix v. 1.13"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-15T02:25:37.964958794",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "toy - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.llik:md5,f47ac3c978a58f35fb3f9e2ad27ba71d"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treeout.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.vertices.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "3": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.edges.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "4": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.cov.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "5": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.modelcov.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "6": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.covse.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "7": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.log:md5,63feb3948a75acb7fc6a4833ba23e325"
+                    ]
+                ],
+                "8": [
+                    [
+                        "TREEMIX",
+                        "treemix",
+                        "TreeMix v. 1.13"
+                    ]
+                ],
+                "cov": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.cov.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "covse": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.covse.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "edges": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.edges.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "llik": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.llik:md5,f47ac3c978a58f35fb3f9e2ad27ba71d"
+                    ]
+                ],
+                "log": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.log:md5,63feb3948a75acb7fc6a4833ba23e325"
+                    ]
+                ],
+                "modelcov": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.modelcov.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "treeout": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.treeout.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "versions_treemix": [
+                    [
+                        "TREEMIX",
+                        "treemix",
+                        "TreeMix v. 1.13"
+                    ]
+                ],
+                "vertices": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.vertices.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-11-15T02:25:50.410276548",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

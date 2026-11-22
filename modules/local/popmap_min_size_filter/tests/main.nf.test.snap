@@ -1,0 +1,35 @@
+{
+    "drops populations below the threshold from both files": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "ds"
+                    },
+                    "ds.within.txt:md5,e7f7c0113c649621b68f2f837f1d47fb"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "ds"
+                    },
+                    "ds.keep.txt:md5,512f7954c76771731c9c2b1f33e4364c"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "ds"
+                    },
+                    "ds.min_pop_size_report.tsv:md5,9508454751229580b553c6da55260543"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-16T23:12:13.129782416",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

@@ -30,7 +30,8 @@ include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_popg
 workflow NFCORE_POPGENETICS {
 
     take:
-    samplesheet // channel: samplesheet read in from --input
+    genotypes // channel: [ val(meta), path(bed), path(bim), path(fam) ]
+    popmap    // channel: [ val(meta), path(popmap) ], popmap may be []
 
     main:
 
@@ -38,7 +39,8 @@ workflow NFCORE_POPGENETICS {
     // WORKFLOW: Run pipeline
     //
     POPGENETICS (
-        samplesheet,
+        genotypes,
+        popmap,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -75,7 +77,8 @@ workflow {
     // WORKFLOW: Run main workflow
     //
     NFCORE_POPGENETICS (
-        PIPELINE_INITIALISATION.out.samplesheet
+        PIPELINE_INITIALISATION.out.genotypes,
+        PIPELINE_INITIALISATION.out.popmap
     )
     //
     // SUBWORKFLOW: Run completion tasks

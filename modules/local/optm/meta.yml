@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: optm
+description: Choose the number of TreeMix migration edges (m) from a sweep of TreeMix runs with OptM
+keywords: [treemix, optm, migration edges, model selection, evanno]
+tools:
+  - optm:
+      description: "OptM: estimating the optimal number of migration edges on population trees using TreeMix"
+      homepage: "https://cran.r-project.org/package=OptM"
+      documentation: "https://cran.r-project.org/web/packages/OptM/OptM.pdf"
+      doi: 10.1093/biomethods/bpy006
+      licence: [GPL-2.0-or-later]
+      identifier: ""
+  - r-base:
+      description: R language and environment for statistical computing and graphics
+      homepage: "https://www.r-project.org"
+      licence: [GPL-2.0-or-later]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information
+          e.g. [ id:'cohort_a' ]
+    - llik:
+        type: file
+        description: The .llik files of every sweep run (m is read from each file)
+        pattern: "*.llik"
+        ontologies:
+          - edam: "http://edamontology.org/format_2330"
+    - cov:
+        type: file
+        description: The .cov.gz files of every sweep run
+        pattern: "*.cov.gz"
+        ontologies:
+          - edam: "http://edamontology.org/format_3989"
+    - modelcov:
+        type: file
+        description: The .modelcov.gz files of every sweep run
+        pattern: "*.modelcov.gz"
+        ontologies:
+          - edam: "http://edamontology.org/format_3989"
+  - method:
+      type: string
+      description: "OptM method (Evanno, linear, SiZer). Empty uses the OptM default (Evanno)"
+  - thresh:
+      type: float
+      description: OptM thresh. Empty uses the OptM default (0.05)
+output:
+  m_opt:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.m_opt.txt":
+          type: file
+          description: The chosen m (only written when OptM gave one)
+          pattern: "*.m_opt.txt"
+          ontologies:
+            - edam: "http://edamontology.org/format_2330"
+  status:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.optm_status.json":
+          type: file
+          description: "Status (ok, error, no_pick), method and thresh used and where they came from, chosen m, message and guidance"
+          pattern: "*.optm_status.json"
+          ontologies:
+            - edam: "http://edamontology.org/format_3464"
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.optm.tsv":
+          type: file
+          description: "OptM result table (Evanno: per m; linear: per model)"
+          pattern: "*.optm.tsv"
+          ontologies:
+            - edam: "http://edamontology.org/format_3475"
+  pdf:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.optm.pdf":
+          type: file
+          description: OptM plot
+          pattern: "*.optm.pdf"
+          ontologies:
+            - edam: "http://edamontology.org/format_3508"
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+authors:
+  - "@NouraMalharbi"
+maintainers:
+  - "@NouraMalharbi"

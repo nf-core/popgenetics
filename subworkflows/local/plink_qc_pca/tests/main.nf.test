@@ -1,0 +1,576 @@
+nextflow_workflow {
+
+    name "Test Subworkflow PLINK_QC_PCA"
+    script "../main.nf"
+    workflow "PLINK_QC_PCA"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "plink_qc_pca"
+
+    // plink_simulated is 200 animals and 220 variants on chromosome 1, so the thresholds
+    // are relaxed the same way conf/test.config relaxes them. The fileset is referenced by
+    // full URL rather than through pipelines_testdata_base_path, because that parameter
+    // points at a popgenetics branch of nf-core/test-datasets that does not exist yet.
+    test("plink_simulated - QC, LD pruning and PCA") {
+        when {
+            params {
+                geno            = 0.1
+                mind            = 0.1
+                maf             = 0.0
+                ld_window       = 50
+                ld_step         = 5
+                ld_r2           = 0.2
+                pca_n           = 2
+                pca_approx      = false
+                skip_genotype_qc         = false
+                skip_ld_pruning = false
+                skip_pca        = false
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'plink_simulated', panel:'raw', popmap:false ],
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bed', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bim', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def qc       = workflow.out.qc[0]
+            def pruned   = workflow.out.pruned[0]
+            def prune_in = path(workflow.out.prune_in[0][1]).readLines()
+            def eigenvec = path(workflow.out.eigenvec[0][1]).readLines()
+            def eigenval = path(workflow.out.eigenval[0][1]).readLines()
+            assertAll(
+                { assert workflow.success },
+
+                // the QC panel keeps the four-element bfile shape and is tagged as such
+                { assert qc[0].id == 'plink_simulated' },
+                { assert qc[0].panel == 'qc' },
+                { assert qc[1].endsWith('.bed') && qc[2].endsWith('.bim') && qc[3].endsWith('.fam') },
+
+                // meta.id is restored after plink/extract borrowed it for its --bfile prefix
+                { assert pruned[0].id == 'plink_simulated' },
+                { assert pruned[0].panel == 'pruned' },
+                { assert !pruned[0].containsKey('dataset') },
+
+                // LD pruning keeps all 220 variants, and that is the right answer: the
+                // markers of plink_simulated are drawn independently, so no pair reaches
+                // r2 = 0.2 and there is nothing to prune. This fixture therefore exercises
+                // the mechanics of the pruning step, not its filtering behaviour.
+                { assert prune_in.size() == 220 },
+                { assert path(workflow.out.pruned[0][1]).exists() },
+
+                // one eigenvector row per animal, plus the header, and pca_n PC columns
+                { assert eigenvec.size() == 201 },
+                { assert eigenvec[0].split('\t')[-2..-1] == ['PC1', 'PC2'] },
+                { assert eigenval.size() == 2 },
+                { assert eigenval.every { line -> line as Double > 0 } },
+
+                { assert snapshot(prune_in, eigenval).match('prune_in_and_eigenval') }
+            )
+        }
+    }
+
+    test("skip_ld_pruning - PCA runs on the QC panel") {
+        when {
+            params {
+                geno            = 0.1
+                mind            = 0.1
+                maf             = 0.0
+                pca_n           = 2
+                pca_approx      = false
+                skip_genotype_qc         = false
+                skip_ld_pruning = true
+                skip_pca        = false
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'plink_simulated', panel:'raw', popmap:false ],
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bed', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bim', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                // with pruning skipped the pruned panel IS the QC panel, untouched
+                { assert workflow.out.prune_in.size() == 0 },
+                { assert workflow.out.pruned[0][0].panel == 'qc' },
+                { assert workflow.out.pruned[0][1] == workflow.out.qc[0][1] },
+                { assert path(workflow.out.eigenvec[0][1]).readLines().size() == 201 }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            params {
+                pca_n           = 2
+                skip_genotype_qc         = false
+                skip_ld_pruning = false
+                skip_pca        = false
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'plink_simulated', panel:'raw', popmap:false ],
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bed', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bim', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.eigenvec.size() == 1 },
+                { assert workflow.out.pruned[0][0].panel == 'pruned' }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Parameter propagation.
+    //
+    // The first live run of the pipeline removed nothing at any stage, because
+    // -profile test deliberately relaxes the thresholds and plink_simulated has no
+    // missing calls. A run that filters nothing cannot distinguish a wired parameter
+    // from a hardcoded one, so the three tests below re-run the same chain with values
+    // that do bite, and assert counts measured outside Nextflow with the same two
+    // PLINK versions the subworkflow uses.
+    //
+    //   --maf 0.1 on the fixture            220 -> 184 variants (36 below 0.1, none at it)
+    //   --indep-pairwise 50 5 0.05  on 184  184 -> 177 variants
+    //   --indep-pairwise 200 20 0.05 on 184 184 -> 163 variants
+    //   --indep-pairwise 50 5 0.05  on 220  220 -> 211 variants
+    //
+    // --geno and --mind cannot be falsified here: every variant and every sample in
+    // plink_simulated has F_MISS = 0, so no threshold in [0,1] removes anything. They
+    // are checked instead by reading the generated command line, see the development log.
+    // ---------------------------------------------------------------------------------
+    test("parameter propagation - stricter maf and r2 shrink both panels") {
+        when {
+            params {
+                geno            = 0.05
+                mind            = 0.05
+                maf             = 0.1
+                ld_window       = 50
+                ld_step         = 5
+                ld_r2           = 0.05
+                pca_n           = 5
+                pca_approx      = false
+                skip_genotype_qc         = false
+                skip_ld_pruning = false
+                skip_pca        = false
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'plink_simulated', panel:'raw', popmap:false ],
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bed', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bim', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def qc       = workflow.out.qc[0]
+            def prune_in = path(workflow.out.prune_in[0][1]).readLines()
+            def eigenvec = path(workflow.out.eigenvec[0][1]).readLines()
+            def eigenval = path(workflow.out.eigenval[0][1]).readLines()
+            assertAll(
+                { assert workflow.success },
+
+                // maf 0.1 reaches PLINK 2: the QC panel loses 36 of 220 variants and
+                // keeps all 200 animals, because geno/mind have nothing to remove
+                { assert path(qc[2]).readLines().size() == 184 },
+                { assert path(qc[3]).readLines().size() == 200 },
+
+                // ld_r2 0.05 reaches PLINK 1.9: pruning now removes 7 of the 184
+                { assert prune_in.size() == 177 },
+                { assert path(workflow.out.pruned[0][2]).readLines().size() == 177 },
+
+                // pca_n 5 reaches PLINK 2: five eigenvalues and five PC columns
+                { assert eigenval.size() == 5 },
+                { assert eigenvec.size() == 201 },
+                { assert eigenvec[0].split('\t')[-5..-1] == ['PC1', 'PC2', 'PC3', 'PC4', 'PC5'] }
+            )
+        }
+    }
+
+    test("parameter propagation - ld_window and ld_step change the prune list") {
+        when {
+            params {
+                geno            = 0.05
+                mind            = 0.05
+                maf             = 0.1
+                ld_window       = 200
+                ld_step         = 20
+                ld_r2           = 0.05
+                skip_genotype_qc         = false
+                skip_ld_pruning = false
+                skip_pca        = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'plink_simulated', panel:'raw', popmap:false ],
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bed', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bim', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                // same panel and same r2 as the test above, only the window and step
+                // differ, and the prune list changes from 177 to 163
+                { assert path(workflow.out.prune_in[0][1]).readLines().size() == 163 },
+                // skip_pca is honoured
+                { assert workflow.out.eigenvec.size() == 0 },
+                { assert workflow.out.eigenval.size() == 0 }
+            )
+        }
+    }
+
+    test("skip_genotype_qc - the raw panel is pruned and PCA'd unfiltered") {
+        tag "genotype_qc_switch"
+        when {
+            params {
+                ld_window       = 50
+                ld_step         = 5
+                ld_r2           = 0.05
+                pca_n           = 2
+                pca_approx      = false
+                skip_genotype_qc         = true
+                skip_ld_pruning = false
+                skip_pca        = false
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'plink_simulated', panel:'raw', popmap:false ],
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bed', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.bim', checkIfExists: true),
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                // with QC skipped the emitted qc channel is the input, tag untouched
+                { assert workflow.out.qc[0][0].panel == 'raw' },
+                // pruning therefore sees all 220 variants and keeps 211 at r2 = 0.05
+                { assert path(workflow.out.prune_in[0][1]).readLines().size() == 211 },
+                { assert path(workflow.out.pruned[0][2]).readLines().size() == 211 },
+                { assert path(workflow.out.eigenvec[0][1]).readLines().size() == 201 }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Missing genotypes, on a fixture built for the purpose.
+    //
+    // plink_simulated has no missing calls, so --geno and --mind cannot be falsified on
+    // it. assets/test_data/qc_missing is 24 animals and 24 variants with three
+    // overlapping blocks of missing calls, generated deterministically by
+    // assets/test_data/make_test_fixtures.py. Its design and the counts below were measured
+    // with plink2 directly before
+    // being asserted here.
+    //
+    //   raw                              24 variants, 24 animals
+    //   --geno 0.2                       18 variants, 24 animals   (6 variants at 50% missing)
+    //   then --mind 0.2                  18 variants, 17 animals   (3 animals at 50%, 4 at 33%)
+    //   then --maf 0.0                   18 variants, 17 animals   (no-op, as intended)
+    //
+    // Animals 4 to 12 are the interesting ones: all of their missing calls sit on
+    // variants that --geno removes first, so they survive this order and would not
+    // survive the reverse. Reversing the two filters gives 24 variants and 8 animals.
+    // ---------------------------------------------------------------------------------
+    test("qc_missing - geno and mind remove the designed blocks, in that order") {
+        tag "genotype_qc_switch"
+        when {
+            params {
+                geno            = 0.2
+                mind            = 0.2
+                maf             = 0.0
+                skip_genotype_qc         = false
+                skip_ld_pruning = true
+                skip_pca        = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'qc_missing', panel:'raw', popmap:false ],
+                    file("\${projectDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def qc   = workflow.out.qc[0]
+            def rows = path(workflow.out.summary[0][1]).readLines()
+                .findAll { line -> !line.startsWith('#') }
+                .drop(1)
+                .collectEntries { line -> def f = line.split('\t'); [ (f[0]): f ] }
+            assertAll(
+                { assert workflow.success },
+
+                // the QC panel itself
+                { assert path(qc[2]).readLines().size() == 18 },
+                { assert path(qc[3]).readLines().size() == 17 },
+
+                // and the published summary, which is the only published record of the
+                // attrition at each threshold
+                { assert rows['raw'][2]  == '24' && rows['raw'][3]  == '24' },
+                { assert rows['geno'][2] == '18' && rows['geno'][3] == '24' },
+                { assert rows['mind'][2] == '18' && rows['mind'][3] == '17' },
+                { assert rows['maf'][2]  == '18' && rows['maf'][3]  == '17' },
+                // 6 variants gone at --geno, then 7 animals gone at --mind, then nothing
+                { assert rows['geno'][4] == '6' && rows['geno'][5] == '0' },
+                { assert rows['mind'][4] == '0' && rows['mind'][5] == '7' },
+                { assert rows['maf'][4]  == '0' && rows['maf'][5]  == '0' },
+                // LD pruning was skipped, so the summary stops at the QC panel
+                { assert !rows.containsKey('ld_pruned') }
+            )
+        }
+    }
+
+    test("qc_missing - a stricter geno changes which animals --mind then removes") {
+        when {
+            params {
+                geno            = 0.15
+                mind            = 0.2
+                maf             = 0.0
+                skip_genotype_qc         = false
+                skip_ld_pruning = true
+                skip_pca        = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'qc_missing', panel:'raw', popmap:false ],
+                    file("\${projectDir}/assets/test_data/qc_missing.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/qc_missing.fam", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def qc = workflow.out.qc[0]
+            assertAll(
+                { assert workflow.success },
+                // --geno 0.15 also removes the eight variants at 16.7% missing, 10 remain
+                { assert path(qc[2]).readLines().size() == 10 },
+                // and on those 10 only animals 1 to 3 are still above --mind 0.2, so 21 remain
+                // rather than the 17 of the 0.2 chain
+                { assert path(qc[3]).readLines().size() == 21 }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Chromosome handling, on two more purpose-built fixtures.
+    //
+    // chrset_29 is 12 animals and 10 variants on chromosomes 1, 15 and 29.
+    // chrset_scaffold adds 2 variants on a non-numeric contig, `scaffold_42`.
+    //
+    // PLINK's default chromosome set is human, which stops at 22 plus the sex and
+    // mitochondrial codes, so chromosome 29 is rejected outright. Measured with plink2:
+    //
+    //   chrset_29,     no --chr-set                     Error: Invalid chromosome code '29'
+    //   chrset_29,     no --chr-set, --allow-extra-chr   same error, it does not rescue this
+    //   chrset_29,     --chr-set 29                     10 variants
+    //   chrset_29,     --chr-set 29 --chr 1,29           7 variants
+    //   chrset_scaffold, --chr-set 29                     Error: Invalid chromosome code 'scaffold_42'
+    //   chrset_scaffold, --chr-set 29 --allow-extra-chr   12 variants
+    // ---------------------------------------------------------------------------------
+    test("chrset_29 - without chr_set, chromosome 29 is rejected") {
+        tag "chromosome_controls"
+        when {
+            params {
+                chr_set         = null
+                allow_extra_chr = false
+                geno            = 0.1
+                mind            = 0.1
+                maf             = 0.0
+                skip_genotype_qc         = false
+                skip_ld_pruning = true
+                skip_pca        = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'chrset_29', panel:'raw', popmap:false ],
+                    file("\${projectDir}/assets/test_data/chrset_29.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/chrset_29.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/chrset_29.fam", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.errorReport.contains("Invalid chromosome code '29'") }
+            )
+        }
+    }
+
+    test("chrset_29 - shared chr_set retains every input chromosome") {
+        tag "chromosome_controls"
+        when {
+            params {
+                chr_set         = 29
+                allow_extra_chr = false
+                geno            = 0.1
+                mind            = 0.1
+                maf             = 0.0
+                skip_genotype_qc         = false
+                skip_ld_pruning = true
+                skip_pca        = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'chrset_29', panel:'raw', popmap:false ],
+                    file("\${projectDir}/assets/test_data/chrset_29.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/chrset_29.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/chrset_29.fam", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def qc = workflow.out.qc[0]
+            assertAll(
+                { assert workflow.success },
+                // All 10 variants on chromosomes 1, 15 and 29 are retained.
+                { assert path(qc[2]).readLines().size() == 10 },
+                { assert path(qc[2]).readLines().collect { line -> line.split('\t')[0] }.unique().sort() == ['1', '15', '29'] },
+                { assert path(qc[3]).readLines().size() == 12 }
+            )
+        }
+    }
+
+    test("chrset_29 - chr_include keeps only the listed chromosomes") {
+        tag "chromosome_controls"
+        when {
+            params {
+                chr_set          = 29
+                allow_extra_chr  = false
+                chr_include      = '1,29'
+                geno             = 0.1
+                mind             = 0.1
+                maf              = 0.0
+                skip_genotype_qc = false
+                skip_ld_pruning  = true
+                skip_pca         = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'chrset_29', panel:'raw', popmap:false ],
+                    file("\${projectDir}/assets/test_data/chrset_29.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/chrset_29.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/chrset_29.fam", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def qc = workflow.out.qc[0]
+            assertAll(
+                { assert workflow.success },
+                // 3 variants on chromosome 1 and 4 on chromosome 29 kept, the 3 on 15 dropped
+                { assert path(qc[2]).readLines().size() == 7 },
+                { assert path(qc[2]).readLines().collect { line -> line.split('\t')[0] }.unique().sort() == ['1', '29'] },
+                { assert path(qc[3]).readLines().size() == 12 }
+            )
+        }
+    }
+
+    test("chrset_scaffold - a non-numeric contig needs allow_extra_chr") {
+        tag "chromosome_controls"
+        when {
+            params {
+                chr_set         = 29
+                allow_extra_chr = false
+                geno            = 0.1
+                mind            = 0.1
+                maf             = 0.0
+                skip_genotype_qc         = false
+                skip_ld_pruning = true
+                skip_pca        = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'chrset_scaffold', panel:'raw', popmap:false ],
+                    file("\${projectDir}/assets/test_data/chrset_scaffold.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/chrset_scaffold.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/chrset_scaffold.fam", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.errorReport.contains("Invalid chromosome code 'scaffold_42'") }
+            )
+        }
+    }
+
+    test("chrset_scaffold - allow_extra_chr keeps the non-numeric contig") {
+        tag "chromosome_controls"
+        when {
+            params {
+                chr_set         = 29
+                allow_extra_chr = true
+                geno            = 0.1
+                mind            = 0.1
+                maf             = 0.0
+                skip_genotype_qc         = false
+                skip_ld_pruning = true
+                skip_pca        = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([
+                    [ id:'chrset_scaffold', panel:'raw', popmap:false ],
+                    file("\${projectDir}/assets/test_data/chrset_scaffold.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/chrset_scaffold.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/chrset_scaffold.fam", checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def qc = workflow.out.qc[0]
+            assertAll(
+                { assert workflow.success },
+                { assert path(qc[2]).readLines().size() == 12 },
+                { assert path(qc[2]).readLines().any { line -> line.startsWith('scaffold_42') } }
+            )
+        }
+    }
+}

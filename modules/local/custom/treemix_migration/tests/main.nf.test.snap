@@ -1,0 +1,58 @@
+{
+    "toy - treemix_m given (no sweep, no OptM)": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "toy.final.m1.r1",
+                        "m_source": "user",
+                        "dataset_id": "toy",
+                        "stage": "final",
+                        "m": 1,
+                        "replicate": 1,
+                        "bootstrap": false
+                    },
+                    "toy.final.m1.r1.llik:md5,30ee481a5a5b15a1b2443341e33e558f"
+                ],
+                [
+                    {
+                        "id": "toy.final.m1.r2",
+                        "m_source": "user",
+                        "dataset_id": "toy",
+                        "stage": "final",
+                        "m": 1,
+                        "replicate": 2,
+                        "bootstrap": false
+                    },
+                    "toy.final.m1.r2.llik:md5,30ee481a5a5b15a1b2443341e33e558f"
+                ],
+                [
+                    {
+                        "id": "toy.final.m1.r3",
+                        "m_source": "user",
+                        "dataset_id": "toy",
+                        "stage": "final",
+                        "m": 1,
+                        "replicate": 3,
+                        "bootstrap": false
+                    },
+                    "toy.final.m1.r3.llik:md5,30ee481a5a5b15a1b2443341e33e558f"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "toy",
+                        "m_source": "user"
+                    },
+                    "toy.best.nwk:md5,48ea05e46c8ae7446d1a7b70e09f6c33"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-15T02:17:16.280619638",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

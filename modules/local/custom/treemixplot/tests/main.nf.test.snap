@@ -1,0 +1,133 @@
+{
+    "toy - one run - plotting_funcs.R from the TreeMix package": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "toy"
+                    },
+                    "toy.poporder.txt:md5,a4cc114e9b6153d5f6d890b56c4614f5"
+                ]
+            ],
+            null
+        ],
+        "timestamp": "2026-11-15T02:17:39.278063714",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "toy - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.tree.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.tree.png:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.residuals.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.residuals.png:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "4": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.f.tsv:md5,f6a1f081010ef5dbeffbcd5f2d69371e"
+                    ]
+                ],
+                "5": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.poporder.txt:md5,655bbd88b5feef57b86f8bf62dc9d840"
+                    ]
+                ],
+                "6": [
+                    "versions.yml:md5,62035c4d709e38260c8f3813c7c5eb22"
+                ],
+                "f": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.f.tsv:md5,f6a1f081010ef5dbeffbcd5f2d69371e"
+                    ]
+                ],
+                "poporder": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.poporder.txt:md5,655bbd88b5feef57b86f8bf62dc9d840"
+                    ]
+                ],
+                "residuals_pdf": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.residuals.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "residuals_png": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.residuals.png:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "tree_pdf": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.tree.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "tree_png": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.tree.png:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,62035c4d709e38260c8f3813c7c5eb22"
+                ]
+            }
+        ],
+        "timestamp": "2026-11-15T02:17:45.788395835",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

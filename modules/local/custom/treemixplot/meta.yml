@@ -1,0 +1,130 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: custom_treemixplot
+description: Plot a TreeMix run (tree with migration edges and residuals) and report f with the TreeMix R plotting functions
+keywords: [treemix, plot, tree, residuals, migration]
+tools:
+  - treemix:
+      description: TreeMix (its plotting_funcs.R is used for the plots)
+      homepage: "https://bitbucket.org/nygcresearch/treemix"
+      documentation: "https://bitbucket.org/nygcresearch/treemix/wiki/Home"
+      doi: 10.1371/journal.pgen.1002967
+      licence: [GPL-3.0-or-later]
+      identifier: "biotools:treemix"
+  - r-base:
+      description: R language and environment for statistical computing and graphics
+      homepage: "https://www.r-project.org"
+      licence: [GPL-2.0-or-later]
+      identifier: ""
+  - r-rcolorbrewer:
+      description: "ColorBrewer palettes for R, used by the TreeMix plotting functions"
+      homepage: "https://cran.r-project.org/package=RColorBrewer"
+      licence: [Apache-2.0]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information
+          e.g. [ id:'cohort_a' ]
+    - run_files:
+        type: file
+        description: "Output files of one TreeMix run (.llik, .treeout.gz, .vertices.gz, .edges.gz, .cov.gz, .modelcov.gz, .covse.gz)"
+        pattern: "*"
+        ontologies: []
+  - plotting_funcs:
+      type: file
+      description: "Optional plotting_funcs.R from the TreeMix source. Pass [] to use the copy the Bioconda TreeMix package installs on the PATH."
+      pattern: "*.R"
+      ontologies: []
+output:
+  tree_pdf:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.tree.pdf":
+          type: file
+          description: Tree with migration edges
+          pattern: "*.tree.pdf"
+          ontologies:
+            - edam: "http://edamontology.org/format_3508"
+  tree_png:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.tree.png":
+          type: file
+          description: Tree with migration edges
+          pattern: "*.tree.png"
+          ontologies:
+            - edam: "http://edamontology.org/format_3603"
+  residuals_pdf:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.residuals.pdf":
+          type: file
+          description: Residual fit
+          pattern: "*.residuals.pdf"
+          ontologies:
+            - edam: "http://edamontology.org/format_3508"
+  residuals_png:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.residuals.png":
+          type: file
+          description: Residual fit
+          pattern: "*.residuals.png"
+          ontologies:
+            - edam: "http://edamontology.org/format_3603"
+  f:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.f.tsv":
+          type: file
+          description: Fraction of variance explained (get_f)
+          pattern: "*.f.tsv"
+          ontologies:
+            - edam: "http://edamontology.org/format_3475"
+  poporder:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information
+            e.g. [ id:'cohort_a' ]
+      - "*.poporder.txt":
+          type: file
+          description: Population order used for the residual plot
+          pattern: "*.poporder.txt"
+          ontologies:
+            - edam: "http://edamontology.org/format_2330"
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions (written by the template script)
+        pattern: versions.yml
+        ontologies:
+          - edam: "http://edamontology.org/format_3750"
+authors:
+  - "@NouraMalharbi"
+maintainers:
+  - "@NouraMalharbi"

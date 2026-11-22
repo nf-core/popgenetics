@@ -1,0 +1,76 @@
+nextflow_process {
+
+    name "Test Process POPMAP_FROM_FAM"
+    script "../main.nf"
+    process "POPMAP_FROM_FAM"
+
+    tag "modules"
+    tag "modules_local"
+    tag "popmap_from_fam"
+
+    test("plink_simulated.fam - population is the FID") {
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'plink_simulated' ],
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            def popmap = path(process.out.popmap[0][1]).readLines()
+            def body = popmap.findAll { line -> !line.startsWith('#') }
+            assertAll(
+                { assert process.success },
+                { assert popmap[0] == '#FID\tIID\tPOP' },
+                // plink_simulated has 200 animals, one per family
+                { assert body.size() == 200 },
+                // the third column must repeat the first on every row
+                { assert body.every { line -> def f = line.split('\t'); f.size() == 3 && f[2] == f[0] } },
+                { assert body[0].split('\t')[0] == 'per0' },
+                { assert snapshot(process.out.popmap).match() }
+            )
+        }
+    }
+
+    test("empty fam - fails with a readable message") {
+        when {
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('popmap_from_fam_empty').toFile()
+                def fam = new File(dir, 'empty.fam')
+                fam.text = ''
+                input[0] = channel.of([ [ id:'empty' ], file(fam.absolutePath) ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains('is empty, so no populations can be derived from it') }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'plink_simulated' ],
+                    file('https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/popgen/plink_simulated.fam', checkIfExists: true)
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.popmap[0][1]).exists() }
+            )
+        }
+    }
+}

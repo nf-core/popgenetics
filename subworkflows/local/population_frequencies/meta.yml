@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "population_frequencies"
+description: |
+  Compute population-stratified allele frequencies for each dataset. A population map is resolved
+  first, either from the samplesheet or from the FID column of the `.fam`, then checked against
+  the fileset it describes, then filtered to the populations that reach `--min_pop_size`, and
+  only then handed to PLINK 1.9 `--freq --within`. The run stops on a failing map rather than
+  quietly analysing a smaller cohort than the user asked for.
+keywords:
+  - plink
+  - allele frequency
+  - population structure
+  - population map
+  - treemix
+
+components:
+  - popmap/from/fam
+  - popmap/check
+  - popmap/min/size/filter
+  - plink/freq
+
+input:
+  - ch_qc:
+      type: file
+      description: |
+        The unpruned panel after genotype QC, used when LD pruning is skipped.
+        Structure: [ val(meta), path(bed), path(bim), path(fam) ]
+  - ch_pruned:
+      type: file
+      description: |
+        The LD-pruned panel, used when LD pruning is enabled.
+        Structure: [ val(meta), path(bed), path(bim), path(fam) ]
+  - ch_popmap:
+      type: file
+      description: |
+        The samplesheet's population map for each dataset, or `[]` for datasets that did not
+        supply one, which then take the population from the FID column. Matched to the panels on
+        the dataset name, because the samplesheet meta and the panel meta differ in `meta.panel`.
+        Structure: [ val(meta), path(popmap) ]
+
+output:
+  - frq_strat:
+      type: file
+      description: |
+        Per-population allele frequencies, one row per variant and population, with columns
+        `CHR SNP CLST A1 A2 MAF MAC NCHROBS`. Uncompressed, because the TreeMix converter that
+        reads it does not accept gzip.
+        Structure: [ val(meta), path(frq.strat) ]
+  - freq_log:
+      type: file
+      description: |
+        PLINK's log for the frequency step, recording the options in force and the number of
+        clusters loaded.
+        Structure: [ val(meta), path(log) ]
+  - popmap_qc:
+      type: file
+      description: |
+        The checked population map, three columns with a header.
+        Structure: [ val(meta), path(popmap_qc.tsv) ]
+  - popmap_report:
+      type: file
+      description: |
+        Every problem the check found, one row each, at level STOP, WARN or NOTE.
+        Structure: [ val(meta), path(popmap_qc_report.tsv) ]
+  - population_sizes:
+      type: file
+      description: |
+        One row per population with its animal count, including the populations that were too
+        small to carry a frequency.
+        Structure: [ val(meta), path(population_sizes.tsv) ]
+  - within:
+      type: file
+      description: |
+        The cluster file PLINK was given, after `--min_pop_size` filtering: `FID IID POP` with no
+        header.
+        Structure: [ val(meta), path(within.txt) ]
+  - keep:
+      type: file
+      description: |
+        The animals PLINK was given, derived from the same filtered set as `within` so the two
+        cannot disagree.
+        Structure: [ val(meta), path(keep.txt) ]
+  - size_report:
+      type: file
+      description: |
+        One row per population recording whether `--min_pop_size` retained or dropped it.
+        Structure: [ val(meta), path(min_pop_size_report.tsv) ]
+
+authors:
+  - "@malghuraybi"
+maintainers:
+  - "@malghuraybi"

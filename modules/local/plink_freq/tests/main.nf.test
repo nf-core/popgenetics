@@ -1,0 +1,189 @@
+nextflow_process {
+
+    name "Test Process PLINK_FREQ"
+    script "../main.nf"
+    process "PLINK_FREQ"
+
+    tag "modules"
+    tag "modules_local"
+    tag "plink_freq"
+
+    // The expected counts below were computed independently of PLINK, by decoding toy.bed's
+    // bitstream and counting alleles per population directly. All 21,000 (SNP, CLST) rows of the
+    // first test agreed on MAC and NCHROBS exactly, and on MAF to the precision PLINK prints.
+    // They are literal values here so that the
+    // test checks arithmetic rather than only matching a stored snapshot.
+
+    test("toy - within file with a header line, stratified by population") {
+        when {
+            process {
+                """
+                // toy.popmap.tsv starts with '#FID IID POP'; the module strips it before PLINK reads it.
+                input[0] = channel.of([
+                    [ id:'toy' ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.popmap.tsv", checkIfExists: true),
+                    []
+                ])
+                """
+            }
+        }
+        then {
+            def rows = path(process.out.frq_strat[0][1]).readLines()
+            def header = rows[0].split(/\s+/).findAll { field -> field }
+            def data = rows[1..-1].collect { line -> line.split(/\s+/).findAll { field -> field } }
+            def byKey = data.collectEntries { f -> [ (f[1] + '|' + f[2]), f ] }
+            assertAll(
+                { assert process.success },
+                // --within was honoured: the stratified file is the one that exists
+                { assert process.out.frq_strat.size() == 1 },
+                { assert process.out.frq.size() == 0 },
+                { assert header == ['CHR', 'SNP', 'CLST', 'A1', 'A2', 'MAF', 'MAC', 'NCHROBS'] },
+                // 3,000 variants x 7 populations, with every population of toy represented
+                { assert data.size() == 21000 },
+                { assert data.collect { f -> f[2] }.unique().sort() == ['PopA', 'PopB', 'PopC', 'PopD', 'PopE', 'PopF', 'PopG'] },
+                // independently computed: PopA carries 8 copies of T out of 12 observed at snp00001
+                { assert byKey['snp00001|PopA'][3..7] == ['T', 'C', '0.6667', '8', '12'] },
+                { assert byKey['snp00001|PopB'][3..7] == ['T', 'C', '0.3333', '4', '12'] },
+                // the fixture gives PopE no genotypes at the first 30 variants, so nothing is observed
+                { assert byKey['snp00001|PopE'][6..7] == ['0', '0'] },
+                // and the 31st variant is outside that block, where PopE is fully observed again
+                { assert byKey['snp00031|PopE'][3..7] == ['C', 'T', '0.1667', '2', '12'] },
+                // the missing block is exactly 30 variants wide, not approximately
+                { assert data.count { f -> f[2] == 'PopE' && f[7] == '0' } == 30 },
+                { assert snapshot(process.out.frq_strat, process.out.versions_plink).match() }
+            )
+        }
+    }
+
+    test("toy - no within file, one unstratified frequency per variant") {
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'toy' ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true),
+                    [],
+                    []
+                ])
+                """
+            }
+        }
+        then {
+            def rows = path(process.out.frq[0][1]).readLines()
+            assertAll(
+                { assert process.success },
+                // Without clusters PLINK writes .frq, not .frq.strat. Both are optional outputs,
+                // so the pipeline must not assume the stratified one is always there.
+                { assert process.out.frq.size() == 1 },
+                { assert process.out.frq_strat.size() == 0 },
+                { assert rows[0].split(/\s+/).findAll { f -> f } == ['CHR', 'SNP', 'A1', 'A2', 'MAF', 'NCHROBS'] },
+                { assert rows.size() == 3001 },
+                { assert snapshot(process.out.frq, process.out.versions_plink).match() }
+            )
+        }
+    }
+
+    test("toy - keep restricts the animals and so the clusters") {
+        when {
+            process {
+                """
+                // Built here rather than committed: the keep list is two of toy's populations.
+                def dir  = java.nio.file.Files.createTempDirectory('plink_freq_keep').toFile()
+                def keep = new File(dir, 'toy.keep.txt')
+                def rows = []
+                (1..6).each { i -> rows << "FAM_PopA PopA_0\${i}" }
+                (1..6).each { i -> rows << "FAM_PopB PopB_0\${i}" }
+                keep.text = rows.join('\\n') + '\\n'
+                input[0] = channel.of([
+                    [ id:'toy_ab' ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.popmap.tsv", checkIfExists: true),
+                    file(keep.absolutePath)
+                ])
+                """
+            }
+        }
+        then {
+            def data = path(process.out.frq_strat[0][1]).readLines()[1..-1]
+                .collect { line -> line.split(/\s+/).findAll { field -> field } }
+            def byKey = data.collectEntries { f -> [ (f[1] + '|' + f[2]), f ] }
+            assertAll(
+                { assert process.success },
+                // 12 animals in 2 populations: the other five clusters have no members left
+                { assert data.size() == 6000 },
+                { assert data.collect { f -> f[2] }.unique().sort() == ['PopA', 'PopB'] },
+                // The same 4 copies of C in PopA at snp00001 as in the first test, where they
+                // were reported as 8 copies of T. --freq names the MINOR allele A1, and which
+                // allele is minor depends on the sample set, so A1 is not stable across subsets
+                // while the underlying counts are.
+                { assert byKey['snp00001|PopA'][3..7] == ['C', 'T', '0.3333', '4', '12'] },
+                { assert byKey['snp00001|PopB'][3..7] == ['C', 'T', '0.6667', '8', '12'] }
+            )
+        }
+    }
+
+    test("toy - an empty within file stops the task") {
+        when {
+            process {
+                """
+                // A within file with no assignments must fail rather than quietly fall through to
+                // an unstratified --freq, which would publish a file the pipeline would then
+                // misread as population frequencies.
+                def dir    = java.nio.file.Files.createTempDirectory('plink_freq_empty').toFile()
+                def within = new File(dir, 'toy.empty_within.txt')
+                within.text = '#FID IID POP\\n'
+                input[0] = channel.of([
+                    [ id:'toy_empty' ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true),
+                    file(within.absolutePath),
+                    []
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert !process.success },
+                { assert process.stdout.any { line -> line.contains('has no FID IID cluster lines') } ||
+                         process.errorReport.contains('has no FID IID cluster lines') }
+            )
+        }
+    }
+
+    test("toy - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    [ id:'toy' ],
+                    file("\${projectDir}/assets/test_data/toy.bed", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.bim", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.fam", checkIfExists: true),
+                    file("\${projectDir}/assets/test_data/toy.popmap.tsv", checkIfExists: true),
+                    []
+                ])
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                // The stub must write the file a real run would write, so that -stub tests of the
+                // subworkflow and the pipeline see the stratified name.
+                { assert process.out.frq_strat.size() == 1 },
+                { assert process.out.frq.size() == 0 },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

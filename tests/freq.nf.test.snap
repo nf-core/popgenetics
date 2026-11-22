@@ -1,0 +1,182 @@
+{
+    "-profile test with a population map, four populations of fifty": {
+        "content": [
+            {
+                "ADMIXTURE": {
+                    "admixture": "1.3.0"
+                },
+                "COLLECT_CV": {
+                    "coreutils": 8.3
+                },
+                "PLINK2_MAKEPGEN": {
+                    "plink2": "2.00a5.10"
+                },
+                "PLINK2_PCA": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_GENO": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_MAF": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_MIND": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK_EXTRACT": {
+                    "plink": "1.90b6.21"
+                },
+                "PLINK_FREQ": {
+                    "plink": "1.90b6.21"
+                },
+                "PLINK_INDEPPAIRWISE": {
+                    "plink": "1.90b6.21"
+                },
+                "PLOT_PCA": {
+                    "matplotlib": "3.9.2",
+                    "numpy": "1.26.4",
+                    "pandas": "2.2.3",
+                    "python": "3.11.18",
+                    "scikit-learn": "1.5.2"
+                },
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_MIN_SIZE_FILTER": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            },
+            [
+                "admixture",
+                "admixture/cv",
+                "admixture/cv/plink_simulated_cv_errors.tsv",
+                "admixture/cv/plink_simulated_cv_raw.txt",
+                "admixture/plink_simulated.pruned.2.P",
+                "admixture/plink_simulated.pruned.2.Q",
+                "admixture/plink_simulated.pruned.2.log",
+                "admixture/plink_simulated.pruned.3.P",
+                "admixture/plink_simulated.pruned.3.Q",
+                "admixture/plink_simulated.pruned.3.log",
+                "freq",
+                "freq/plink_simulated.freq.frq.strat",
+                "freq/plink_simulated.freq.log",
+                "ld_pruning",
+                "ld_pruning/plink_simulated.ld.prune.in",
+                "ld_pruning/plink_simulated.ld.prune.out",
+                "ld_pruning/plink_simulated.pruned.bed",
+                "ld_pruning/plink_simulated.pruned.bim",
+                "ld_pruning/plink_simulated.pruned.fam",
+                "multiqc",
+                "multiqc/multiqc_report.html",
+                "multiqc/multiqc_report_data",
+                "multiqc/multiqc_report_data/llms-full.txt",
+                "multiqc/multiqc_report_data/multiqc.log",
+                "multiqc/multiqc_report_data/multiqc.parquet",
+                "multiqc/multiqc_report_data/multiqc_citations.txt",
+                "multiqc/multiqc_report_data/multiqc_data.json",
+                "multiqc/multiqc_report_data/multiqc_software_versions.txt",
+                "multiqc/multiqc_report_data/multiqc_sources.txt",
+                "pca",
+                "pca/plink_simulated.pca.eigenval",
+                "pca/plink_simulated.pca.eigenvec",
+                "pca/plink_simulated.pca.log",
+                "pca/plots",
+                "pca/plots/plink_simulated.pca_PC1_PC2_by_FID.png",
+                "pca/plots/plink_simulated.pca_PC1_PC2_by_cluster.png",
+                "pca/plots/plink_simulated.pca_cluster_counts.tsv",
+                "pca/plots/plink_simulated.pca_clustering.tsv",
+                "pca/plots/plink_simulated.pca_samples_with_PCs_and_clusters.tsv",
+                "pca/plots/plink_simulated.pca_scree.png",
+                "pca/plots/plink_simulated.pca_variance.tsv",
+                "pipeline_info",
+                "pipeline_info/nf_core_popgenetics_software_mqc_versions.yml",
+                "pipeline_info/plink_simulated.pca_cluster_colours.tsv",
+                "pipeline_info/plink_simulated.pca_population_colours.tsv",
+                "population_map",
+                "population_map/plink_simulated.keep.txt",
+                "population_map/plink_simulated.min_pop_size_report.tsv",
+                "population_map/plink_simulated.popmap_qc.json",
+                "population_map/plink_simulated.popmap_qc.tsv",
+                "population_map/plink_simulated.popmap_qc_report.tsv",
+                "population_map/plink_simulated.population_sizes.tsv",
+                "population_map/plink_simulated.within.txt",
+                "qc",
+                "qc/metrics",
+                "qc/metrics/plink_simulated.qc_metrics.afreq",
+                "qc/metrics/plink_simulated.qc_metrics.log",
+                "qc/metrics/plink_simulated.qc_metrics.smiss",
+                "qc/metrics/plink_simulated.qc_metrics.vmiss",
+                "qc/plink_simulated.qc.bed",
+                "qc/plink_simulated.qc.bim",
+                "qc/plink_simulated.qc.fam",
+                "qc/plink_simulated.qc_summary.tsv",
+                "report",
+                "report/plink_simulated",
+                "report/plink_simulated/figures",
+                "report/plink_simulated/figures/plink_simulated.admixture_K2.png",
+                "report/plink_simulated/figures/plink_simulated.admixture_cv.png",
+                "report/plink_simulated/figures/plink_simulated.pca_PC1_PC2.png",
+                "report/plink_simulated/figures/plink_simulated.pca_PC1_PC2_clusters.png",
+                "report/plink_simulated/figures/plink_simulated.pca_eigenvalues.png",
+                "report/plink_simulated/figures/plink_simulated.populations_sizes.png",
+                "report/plink_simulated/figures/plink_simulated.qc_distributions.png",
+                "report/plink_simulated/figures/plink_simulated.qc_filtering_steps.png",
+                "report/plink_simulated/figures/plink_simulated.qc_missingness_by_population.png",
+                "report/plink_simulated/plink_simulated.popgen_report.html",
+                "report/plink_simulated/plink_simulated.report_data.json"
+            ],
+            [
+                "plink_simulated.freq.frq.strat:md5,c862c4c2ec07480288afcb44c50d68c9",
+                "plink_simulated.ld.prune.in:md5,127248de349af5a0ad0497e7c8eeac1d",
+                "plink_simulated.ld.prune.out:md5,d41d8cd98f00b204e9800998ecf8427e",
+                "plink_simulated.pruned.bed:md5,e1f17b70b8f213aa6d48dbde955451b4",
+                "plink_simulated.pruned.bim:md5,41351028a80a8cf5bec0ab2db04af6c9",
+                "plink_simulated.pruned.fam:md5,d8081ba95728f56fda38d2868eab3a77",
+                "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
+                "plink_simulated.pca.eigenval:md5,afd4610b17155c5795be4125734dd9fc",
+                "plink_simulated.pca.eigenvec:md5,66bc56667abab9799cb2c69f0caee6da",
+                "plink_simulated.pca_PC1_PC2_by_FID.png:md5,ee8bf10edb6ca4141be163049cc597ab",
+                "plink_simulated.pca_PC1_PC2_by_cluster.png:md5,0b502f22d840676926505068c94298f9",
+                "plink_simulated.pca_cluster_counts.tsv:md5,2f540f257c767c2fc77df660195d6be5",
+                "plink_simulated.pca_clustering.tsv:md5,4e1126b2adc79cccf3bb24c350f00fa8",
+                "plink_simulated.pca_samples_with_PCs_and_clusters.tsv:md5,d29f7df8fd5114f0aedfd1eaca6a54ee",
+                "plink_simulated.pca_scree.png:md5,f3fb5313a22c1bad673a0b0908374100",
+                "plink_simulated.pca_variance.tsv:md5,8ede1c9c82eabd988ebd8aa850e2a954",
+                "plink_simulated.pca_cluster_colours.tsv:md5,4ebf66f15612216017c05fa1e548db6e",
+                "plink_simulated.pca_population_colours.tsv:md5,761fdda35afbc003021b8ec4583bc33c",
+                "plink_simulated.keep.txt:md5,aa346d8df9251f28144e8a6aa3912c5f",
+                "plink_simulated.min_pop_size_report.tsv:md5,cbbcc2b4f77a082dec270303c993b2c0",
+                "plink_simulated.popmap_qc.json:md5,8604e670404f4b04370b783541065b3a",
+                "plink_simulated.popmap_qc.tsv:md5,9ab5c77eac7927dd93efb1a481f797f8",
+                "plink_simulated.popmap_qc_report.tsv:md5,8ae00e8ba761eeed324ae975d0d8643f",
+                "plink_simulated.population_sizes.tsv:md5,185a1ec819a62c0e6ae0761cb742e17f",
+                "plink_simulated.within.txt:md5,7353c7cb73fb879dad0a5cf61dc9c62d",
+                "plink_simulated.qc_metrics.afreq:md5,5c3d6aa61306cd664f6623080ae29db6",
+                "plink_simulated.qc_metrics.smiss:md5,b40f5e3f94fd7f917c305558e0112080",
+                "plink_simulated.qc_metrics.vmiss:md5,c57b97e7f9a9c0765ac284c0b44d63f8",
+                "plink_simulated.qc.bed:md5,e1f17b70b8f213aa6d48dbde955451b4",
+                "plink_simulated.qc.bim:md5,41351028a80a8cf5bec0ab2db04af6c9",
+                "plink_simulated.qc.fam:md5,56314a08dc651daea82dd5b04da02d31",
+                "plink_simulated.qc_summary.tsv:md5,6196b3c6d92d31d5c4f9f87a40c9925b"
+            ]
+        ],
+        "timestamp": "2026-11-22T04:50:22.467377576",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

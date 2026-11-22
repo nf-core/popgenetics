@@ -1,0 +1,94 @@
+{
+    "toy - sweep - Evanno (OptM default)": {
+        "content": [
+            null,
+            null
+        ],
+        "timestamp": "2026-11-15T02:18:40.470080823",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "toy - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.m_opt.txt:md5,b026324c6904b2a9cb4b88d6d61c81d1"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.optm_status.json:md5,b55d1e78829870598ad050c8ba5d827d"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.optm.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.optm.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "4": [
+                    "versions.yml:md5,c26621c037654bdad4b16e7bea318c7f"
+                ],
+                "m_opt": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.m_opt.txt:md5,b026324c6904b2a9cb4b88d6d61c81d1"
+                    ]
+                ],
+                "pdf": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.optm.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "status": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.optm_status.json:md5,b55d1e78829870598ad050c8ba5d827d"
+                    ]
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.optm.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,c26621c037654bdad4b16e7bea318c7f"
+                ]
+            }
+        ],
+        "timestamp": "2026-11-15T02:18:59.377204959",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

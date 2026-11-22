@@ -1,0 +1,72 @@
+# nf-core/popgenetics public parameter template.
+# Requirement labels and parameter definitions: docs/usage.md#parameter-reference.
+# All values are intentionally blank. No analysis settings are preselected.
+
+# Analysis selection
+skip_genotype_qc: # OPTIONAL
+skip_ld_pruning: # OPTIONAL
+skip_pca: # OPTIONAL
+skip_admixture: # OPTIONAL
+skip_freq: # OPTIONAL
+skip_roh: # OPTIONAL
+skip_report: # OPTIONAL
+qc_metrics: # OPTIONAL (default true)
+report_validation: # OPTIONAL: lenient (default) or strict
+report_admixture_k: # OPTIONAL: extra ADMIXTURE K for the report, e.g. '3,5'
+skip_treemix: # OPTIONAL
+
+# Input and output
+input: # REQUIRED
+outdir: # REQUIRED
+
+# Chromosome handling
+chr_set: # OPTIONAL
+allow_extra_chr: # OPTIONAL
+chr_include: # OPTIONAL: requires genotype QC
+
+# Genotype QC
+geno: # CONDITIONAL: QC enabled
+mind: # CONDITIONAL: QC enabled
+maf: # CONDITIONAL: QC enabled
+
+# LD pruning
+ld_window: # CONDITIONAL: LD pruning enabled
+ld_step: # CONDITIONAL: LD pruning enabled
+ld_r2: # CONDITIONAL: LD pruning enabled
+
+# PCA
+pca_n: # CONDITIONAL: PCA enabled
+pca_approx: # OPTIONAL
+pcs_plot: # CONDITIONAL: PCA enabled
+pca_cluster_k: # CONDITIONAL: PCA enabled
+pca_plot_3d: # OPTIONAL
+pcs_plot_3d: # CONDITIONAL: 3D plotting enabled
+
+# ADMIXTURE
+admixture_k_min: # CONDITIONAL: ADMIXTURE enabled
+admixture_k_max: # CONDITIONAL: ADMIXTURE enabled
+admixture_cv: # CONDITIONAL: ADMIXTURE enabled
+admixture_seed: # CONDITIONAL: ADMIXTURE enabled
+
+# Populations and allele frequencies
+min_pop_size: # OPTIONAL
+allow_duplicate_iid: # OPTIONAL
+
+# Runs of homozygosity
+roh_genome_mb: # CONDITIONAL: ROH enabled
+roh_args: # OPTIONAL
+
+# TreeMix and OptM
+treemix_m: # OPTIONAL: fixed migration count
+treemix_m_min: # CONDITIONAL: migration-count sweep enabled
+treemix_m_max: # CONDITIONAL: migration-count sweep enabled
+treemix_reps: # CONDITIONAL: TreeMix enabled
+treemix_block_size: # OPTIONAL
+treemix_seed: # OPTIONAL
+treemix_root: # OPTIONAL
+treemix_drop_positive_llik: # LEGACY: leave false; true only reproduces the original filter
+treemix_bootstrap: # OPTIONAL
+treemix_min_animals: # CONDITIONAL: TreeMix marker filtering enabled
+treemix_keep_missing: # OPTIONAL
+optm_method: # OPTIONAL: migration-count sweep
+optm_thresh: # OPTIONAL: migration-count sweep

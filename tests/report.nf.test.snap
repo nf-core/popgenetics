@@ -1,0 +1,182 @@
+{
+    "qc_metrics false: no QC_METRICS, the report shows the filtering steps only": {
+        "content": [
+            {
+                "ADMIXTURE": {
+                    "admixture": "1.3.0"
+                },
+                "COLLECT_CV": {
+                    "coreutils": 8.3
+                },
+                "PLINK2_MAKEPGEN": {
+                    "plink2": "2.00a5.10"
+                },
+                "PLINK2_PCA": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_GENO": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_MAF": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_MIND": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK_EXTRACT": {
+                    "plink": "1.90b6.21"
+                },
+                "PLINK_INDEPPAIRWISE": {
+                    "plink": "1.90b6.21"
+                },
+                "PLOT_PCA": {
+                    "matplotlib": "3.9.2",
+                    "numpy": "1.26.4",
+                    "pandas": "2.2.3",
+                    "python": "3.11.18",
+                    "scikit-learn": "1.5.2"
+                },
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_FROM_FAM": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-16T01:07:13.425565365",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "skip_genotype_qc keeps QC_METRICS: the QC section is skipped but shows the input distributions": {
+        "content": [
+            {
+                "ADMIXTURE": {
+                    "admixture": "1.3.0"
+                },
+                "COLLECT_CV": {
+                    "coreutils": 8.3
+                },
+                "PLINK2_MAKEPGEN": {
+                    "plink2": "2.00a5.10"
+                },
+                "PLINK2_PCA": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK_EXTRACT": {
+                    "plink": "1.90b6.21"
+                },
+                "PLINK_INDEPPAIRWISE": {
+                    "plink": "1.90b6.21"
+                },
+                "PLOT_PCA": {
+                    "matplotlib": "3.9.2",
+                    "numpy": "1.26.4",
+                    "pandas": "2.2.3",
+                    "python": "3.11.18",
+                    "scikit-learn": "1.5.2"
+                },
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_FROM_FAM": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-16T01:06:24.530638937",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "-profile test passes strict report validation": {
+        "content": [
+            {
+                "ADMIXTURE": {
+                    "admixture": "1.3.0"
+                },
+                "COLLECT_CV": {
+                    "coreutils": 8.3
+                },
+                "PLINK2_MAKEPGEN": {
+                    "plink2": "2.00a5.10"
+                },
+                "PLINK2_PCA": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_GENO": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_MAF": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_MIND": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK_EXTRACT": {
+                    "plink": "1.90b6.21"
+                },
+                "PLINK_INDEPPAIRWISE": {
+                    "plink": "1.90b6.21"
+                },
+                "PLOT_PCA": {
+                    "matplotlib": "3.9.2",
+                    "numpy": "1.26.4",
+                    "pandas": "2.2.3",
+                    "python": "3.11.18",
+                    "scikit-learn": "1.5.2"
+                },
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_FROM_FAM": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-16T01:05:25.604013551",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

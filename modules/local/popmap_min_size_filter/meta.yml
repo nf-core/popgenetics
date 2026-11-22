@@ -1,0 +1,62 @@
+name: popmap_min_size_filter
+description: |
+  Drop populations below a minimum size from the within and keep files used by population-level
+  analyses. Both files are rewritten from the same retained set of animals, so they cannot disagree.
+keywords:
+  - plink
+  - population
+  - popmap
+  - filter
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+    - within:
+        type: file
+        description: "`FID IID POP`, no header, as written by the population QC step"
+        pattern: "*.txt"
+    - keep:
+        type: file
+        description: "`FID IID` of the same animals, for `plink --keep`"
+        pattern: "*.txt"
+  - - min_pop_size:
+        type: integer
+        description: Minimum number of animals a population needs to be retained. Must be 2 or more.
+output:
+  within:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "*.within.txt":
+          type: file
+          description: Filtered `FID IID POP`
+          pattern: "*.within.txt"
+  keep:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "*.keep.txt":
+          type: file
+          description: Filtered `FID IID`, exactly the animals left in the within file
+          pattern: "*.keep.txt"
+  report:
+    - - meta:
+          type: map
+          description: Groovy Map containing dataset information
+      - "*.min_pop_size_report.tsv":
+          type: file
+          description: "`POP`, `n_animals`, `status` (retained or dropped) for every population seen"
+          pattern: "*.min_pop_size_report.tsv"
+  versions_awk:
+    - - process:
+          type: string
+          description: Name of the process that emitted the version
+      - tool:
+          type: string
+          description: Tool name
+      - version:
+          type: string
+          description: Tool version
+authors:
+  - "@malghuraybi"

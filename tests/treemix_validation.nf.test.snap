@@ -1,0 +1,29 @@
+{
+    "skip TreeMix permits skipped frequencies and pruning": {
+        "content": [
+            {
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-15T04:36:11.003081797",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

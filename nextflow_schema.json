@@ -19,8 +19,8 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row. See [usage docs](https://nf-co.re/popgenetics/usage#samplesheet-input).",
+                    "description": "Path to comma-separated file containing information about the genotype datasets to analyse.",
+                    "help_text": "You will need to create a samplesheet describing your genotype datasets before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 4 columns (`dataset`, `bed`, `bim`, `fam`) and a header row. One row is one genotype dataset, not one sample. See [usage docs](https://nf-co.re/popgenetics/usage#samplesheet-input).",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -35,11 +35,388 @@
                     "fa_icon": "fas fa-envelope",
                     "help_text": "Set this parameter to your e-mail address to get a summary e-mail with details of the run sent to you when the workflow exits. If set in your user config file (`~/.nextflow/config`) then you don't need to specify this on the command line for every run.",
                     "pattern": "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$"
+                }
+            }
+        },
+        "analysis_selection_options": {
+            "title": "Analysis selection options",
+            "type": "object",
+            "fa_icon": "fas fa-toggle-on",
+            "description": "Switch individual analyses off. All analyses run by default.",
+            "help_text": "TreeMix consumes the population-stratified allele frequencies, so `--skip_freq` cannot be combined with TreeMix. Downstream analyses use the LD-pruned panel when pruning is enabled and the unpruned QC panel when `--skip_ld_pruning` is set; LD pruning is not required for TreeMix.",
+            "properties": {
+                "skip_genotype_qc": {
+                    "type": "boolean",
+                    "description": "Skip the PLINK genotype QC steps (--geno, --mind, --maf).",
+                    "fa_icon": "fas fa-forward"
                 },
-                "multiqc_title": {
+                "skip_pca": {
+                    "type": "boolean",
+                    "description": "Skip principal component analysis.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "skip_ld_pruning": {
+                    "type": "boolean",
+                    "description": "Skip LD pruning. Required by the TreeMix input.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "skip_admixture": {
+                    "type": "boolean",
+                    "description": "Skip ADMIXTURE ancestry estimation.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "skip_freq": {
+                    "type": "boolean",
+                    "description": "Skip population-stratified allele frequencies. Required by TreeMix.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "skip_treemix": {
+                    "type": "boolean",
+                    "description": "Skip the TreeMix sweep and OptM edge selection.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "skip_roh": {
+                    "type": "boolean",
+                    "description": "Skip runs-of-homozygosity detection and F_ROH.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "skip_report": {
+                    "type": "boolean",
+                    "description": "Skip the scientific report (report/<dataset>/<dataset>.popgen_report.html).",
+                    "fa_icon": "fas fa-forward"
+                },
+                "qc_metrics": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Compute missingness and allele frequencies of the input (qc/metrics/) for the report, with or without genotype QC.",
+                    "fa_icon": "fas fa-chart-bar"
+                },
+                "report_validation": {
                     "type": "string",
-                    "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
-                    "fa_icon": "fas fa-file-signature"
+                    "default": "lenient",
+                    "enum": ["lenient", "strict"],
+                    "description": "lenient: report problems are flagged in the report and the run log. strict: a missing required output or a failed consistency check fails the report task.",
+                    "fa_icon": "fas fa-clipboard-check"
+                },
+                "report_admixture_k": {
+                    "type": ["string", "integer"],
+                    "pattern": "^\\s*[1-9][0-9]*(\\s*,\\s*[1-9][0-9]*)*\\s*$",
+                    "description": "Extra ADMIXTURE K values to draw in the report, for example '3,5'. The K with the lowest CV error is always drawn.",
+                    "help_text": "Each K must lie in admixture_k_min..admixture_k_max; the run stops at the start if one does not. Unset draws only the lowest-CV K (a tie goes to the smaller K).",
+                    "fa_icon": "fas fa-layer-group"
+                }
+            }
+        },
+        "chromosome_options": {
+            "title": "Chromosome handling options",
+            "type": "object",
+            "fa_icon": "fas fa-dna",
+            "description": "Shared chromosome handling for all PLINK steps.",
+            "help_text": "chr_set defines the species autosome count and allow_extra_chr controls nonstandard chromosome labels. chr_include keeps only the listed chromosomes; it is applied once, during genotype QC, so every downstream analysis uses the same chromosome set. There are no per-analysis chromosome subsets.",
+            "properties": {
+                "chr_set": {
+                    "type": "integer",
+                    "description": "Number of autosomes in the species, passed to PLINK --chr-set. Unset uses PLINK's human default.",
+                    "fa_icon": "fas fa-sort-numeric-up",
+                    "minimum": 1
+                },
+                "allow_extra_chr": {
+                    "type": "boolean",
+                    "description": "Pass --allow-extra-chr to PLINK, tolerating unplaced or non-standard contigs.",
+                    "fa_icon": "fas fa-plus"
+                },
+                "chr_include": {
+                    "type": "string",
+                    "description": "Chromosomes to keep, passed to PLINK --chr during genotype QC, for example '1-29,X,Y,MT'. Unset keeps every chromosome.",
+                    "help_text": "Most SNP arrays carry markers on chromosome 0 or on unplaced contigs. Set this to drop them before any analysis. Requires genotype QC to be enabled.",
+                    "fa_icon": "fas fa-filter"
+                }
+            }
+        },
+        "genotype_qc_options": {
+            "title": "Genotype QC options",
+            "type": "object",
+            "fa_icon": "fas fa-check-double",
+            "description": "PLINK filtering thresholds applied before any analysis.",
+            "properties": {
+                "geno": {
+                    "type": "number",
+                    "default": 0.1,
+                    "description": "Maximum per-variant missing call rate, PLINK --geno.",
+                    "fa_icon": "fas fa-percent",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "mind": {
+                    "type": "number",
+                    "default": 0.1,
+                    "description": "Maximum per-sample missing call rate, PLINK --mind.",
+                    "fa_icon": "fas fa-percent",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "maf": {
+                    "type": "number",
+                    "default": 0.01,
+                    "description": "Minimum minor allele frequency, PLINK --maf.",
+                    "fa_icon": "fas fa-percent",
+                    "minimum": 0,
+                    "maximum": 0.5
+                }
+            }
+        },
+        "pca_options": {
+            "title": "PCA options",
+            "type": "object",
+            "fa_icon": "fas fa-project-diagram",
+            "description": "Principal component analysis settings.",
+            "properties": {
+                "pca_n": {
+                    "type": "integer",
+                    "default": 20,
+                    "description": "Number of principal components to compute.",
+                    "fa_icon": "fas fa-sort-numeric-up",
+                    "minimum": 1
+                },
+                "pcs_plot": {
+                    "type": "string",
+                    "default": "1-2",
+                    "pattern": "^[1-9][0-9]*-[1-9][0-9]*(,[1-9][0-9]*-[1-9][0-9]*)*$",
+                    "description": "Comma-separated PC pairs to plot, for example '1-2,2-3'. Each PC must be no higher than pca_n.",
+                    "fa_icon": "fas fa-chart-area"
+                },
+                "pca_plot_3d": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Also write 3D PCA PNGs, using the PCs in pcs_plot_3d.",
+                    "fa_icon": "fas fa-cube"
+                },
+                "pcs_plot_3d": {
+                    "type": "string",
+                    "default": "1,2,3",
+                    "pattern": "^[1-9][0-9]*,[1-9][0-9]*,[1-9][0-9]*$",
+                    "description": "Three different PCs for the 3D x, y and z axes, in order, for example '1,2,3'. Used only when pca_plot_3d is true; each must be no higher than pca_n.",
+                    "fa_icon": "fas fa-cube"
+                },
+                "pca_cluster_k": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "description": "User-selected k-means cluster count. Required when PCA is enabled. Clustering uses all unique PCs selected for enabled 2D and 3D plots, standardized to unit variance."
+                },
+                "pca_approx": {
+                    "type": "boolean",
+                    "description": "Use PLINK's approximate PCA algorithm instead of the exact one.",
+                    "fa_icon": "fas fa-stopwatch"
+                }
+            }
+        },
+        "ld_pruning_options": {
+            "title": "LD pruning options",
+            "type": "object",
+            "fa_icon": "fas fa-compress-arrows-alt",
+            "description": "PLINK --indep-pairwise settings.",
+            "properties": {
+                "ld_window": {
+                    "type": "integer",
+                    "default": 50,
+                    "description": "Window size in variants, PLINK --indep-pairwise window.",
+                    "fa_icon": "fas fa-ruler-horizontal",
+                    "minimum": 1
+                },
+                "ld_step": {
+                    "type": "integer",
+                    "default": 5,
+                    "description": "Window step in variants.",
+                    "fa_icon": "fas fa-shoe-prints",
+                    "minimum": 1
+                },
+                "ld_r2": {
+                    "type": "number",
+                    "default": 0.2,
+                    "description": "Squared-correlation threshold above which a variant is pruned.",
+                    "fa_icon": "fas fa-percent",
+                    "minimum": 0,
+                    "maximum": 1
+                }
+            }
+        },
+        "admixture_options": {
+            "title": "ADMIXTURE options",
+            "type": "object",
+            "fa_icon": "fas fa-chart-pie",
+            "description": "Ancestry estimation settings. One ADMIXTURE run is launched per K.",
+            "properties": {
+                "admixture_k_min": {
+                    "type": "integer",
+                    "default": 2,
+                    "description": "Smallest number of ancestral populations to test.",
+                    "fa_icon": "fas fa-sort-numeric-down",
+                    "minimum": 1
+                },
+                "admixture_k_max": {
+                    "type": "integer",
+                    "default": 10,
+                    "description": "Largest number of ancestral populations to test.",
+                    "fa_icon": "fas fa-sort-numeric-up",
+                    "minimum": 1
+                },
+                "admixture_cv": {
+                    "type": "integer",
+                    "default": 5,
+                    "description": "Number of cross-validation folds, ADMIXTURE --cv.",
+                    "fa_icon": "fas fa-random",
+                    "minimum": 2
+                },
+                "admixture_seed": {
+                    "type": "integer",
+                    "default": 43,
+                    "description": "Random seed, ADMIXTURE -s.",
+                    "fa_icon": "fas fa-dice"
+                }
+            }
+        },
+        "population_options": {
+            "title": "Population options",
+            "type": "object",
+            "fa_icon": "fas fa-users",
+            "description": "How populations are defined and which populations take part in population-level analyses.",
+            "help_text": "Populations are read from the first column (FID) of the PLINK `.fam` file unless the samplesheet gives a `popmap` file for that dataset. A population map is a three-column file, `FID IID POP`, with an optional `#FID IID POP` header; population names may contain only letters, digits, dot, underscore and dash.",
+            "properties": {
+                "min_pop_size": {
+                    "type": "integer",
+                    "default": 5,
+                    "description": "Populations with fewer samples than this are reported and excluded from TreeMix.",
+                    "fa_icon": "fas fa-user-friends",
+                    "minimum": 2,
+                    "help_text": "The population QC step already excludes populations with fewer than two animals when it writes the TreeMix inputs, so values below 2 are rejected at start-up rather than silently ignored."
+                },
+                "allow_duplicate_iid": {
+                    "type": "boolean",
+                    "description": "Accept the same IID in more than one family, matching animals on FID plus IID.",
+                    "fa_icon": "fas fa-clone"
+                }
+            }
+        },
+        "roh_options": {
+            "title": "Runs of homozygosity options",
+            "type": "object",
+            "fa_icon": "fas fa-equals",
+            "description": "ROH detection and F_ROH settings.",
+            "help_text": "PLINK's eight `--homozyg-*` detection parameters are left at their PLINK defaults and are reached through `ext.args` in `conf/modules.config` rather than pipeline parameters. Note that the defaults are strict for sparse SNP arrays and materially change the segment count.",
+            "properties": {
+                "roh_args": {
+                    "type": "string",
+                    "description": "Additional PLINK ROH options, such as --homozyg-kb and --homozyg-snp. Unset preserves PLINK defaults.",
+                    "fa_icon": "fas fa-terminal"
+                },
+                "roh_genome_mb": {
+                    "type": "number",
+                    "description": "Total genome length in Mb used as the denominator for F_ROH. Required when ROH runs.",
+                    "fa_icon": "fas fa-ruler",
+                    "minimum": 1
+                }
+            }
+        },
+        "treemix_options": {
+            "title": "TreeMix options",
+            "type": "object",
+            "fa_icon": "fas fa-sitemap",
+            "description": "TreeMix migration-edge sweep and OptM edge selection.",
+            "properties": {
+                "treemix_m_min": {
+                    "type": "integer",
+                    "default": 0,
+                    "description": "Smallest number of migration edges in the sweep.",
+                    "fa_icon": "fas fa-sort-numeric-down",
+                    "minimum": 0
+                },
+                "treemix_m_max": {
+                    "type": "integer",
+                    "default": 5,
+                    "description": "Largest number of migration edges in the sweep.",
+                    "fa_icon": "fas fa-sort-numeric-up",
+                    "minimum": 0
+                },
+                "treemix_reps": {
+                    "type": "integer",
+                    "default": 5,
+                    "description": "Replicate runs per migration-edge count.",
+                    "fa_icon": "fas fa-clone",
+                    "minimum": 1
+                },
+                "treemix_block_size": {
+                    "type": "integer",
+                    "description": "Variants per block, TreeMix -k. Unset uses TreeMix's own default of 1.",
+                    "fa_icon": "fas fa-th",
+                    "minimum": 1
+                },
+                "treemix_seed": {
+                    "type": "integer",
+                    "default": 12345,
+                    "description": "Random seed, TreeMix -seed. Always set, because TreeMix is not reproducible without it.",
+                    "fa_icon": "fas fa-dice"
+                },
+                "treemix_root": {
+                    "type": "string",
+                    "description": "Population to root the tree on. Must match a population present in the data.",
+                    "fa_icon": "fas fa-tree"
+                },
+                "treemix_drop_positive_llik": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "LEGACY, not recommended: leave sweep runs with a positive ln(likelihood) out of OptM. Only for reproducing the original analysis.",
+                    "help_text": "A positive TreeMix ln(likelihood) is a valid result (TreeMix reports a composite Gaussian density likelihood). Dropping these runs removes the best fits at high m from OptM's input. Runs that did not finish or ended with NaN/Inf are always left out, whatever this setting.",
+                    "fa_icon": "fas fa-history"
+                },
+                "optm_method": {
+                    "type": "string",
+                    "default": "linear",
+                    "description": "Method OptM uses to choose the number of migration edges.",
+                    "fa_icon": "fas fa-calculator",
+                    "enum": ["linear", "Evanno"]
+                },
+                "treemix_bootstrap": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Bootstrap sweep replicates per migration count. Unset uses treemix_reps without bootstrapping. Final runs never bootstrap.",
+                    "fa_icon": "fas fa-random"
+                },
+                "treemix_plotting_funcs": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Optional TreeMix plotting_funcs.R file; unset uses the copy in the TreeMix image.",
+                    "fa_icon": "fas fa-file"
+                },
+                "optm_thresh": {
+                    "type": "number",
+                    "default": 0.05,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Threshold passed to OptM.",
+                    "fa_icon": "fas fa-calculator"
+                },
+                "treemix_m": {
+                    "type": "integer",
+                    "description": "Fixed number of migration edges. Setting it skips the sweep entirely.",
+                    "fa_icon": "fas fa-hashtag",
+                    "minimum": 0
+                },
+                "treemix_min_animals": {
+                    "type": "integer",
+                    "default": 1,
+                    "description": "Keep a marker only if every population has at least this many genotyped animals at it.",
+                    "fa_icon": "fas fa-user-check",
+                    "minimum": 1
+                },
+                "treemix_keep_missing": {
+                    "type": "boolean",
+                    "description": "Keep every marker and write zero counts where a population has no data. Mutually exclusive in effect with the marker filter above.",
+                    "fa_icon": "fas fa-eye"
+                },
+                "treemix_args": {
+                    "type": "string",
+                    "description": "Extra flags passed verbatim to every TreeMix run.",
+                    "fa_icon": "fas fa-terminal"
                 }
             }
         },
@@ -197,6 +574,33 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/analysis_selection_options"
+        },
+        {
+            "$ref": "#/$defs/chromosome_options"
+        },
+        {
+            "$ref": "#/$defs/genotype_qc_options"
+        },
+        {
+            "$ref": "#/$defs/pca_options"
+        },
+        {
+            "$ref": "#/$defs/ld_pruning_options"
+        },
+        {
+            "$ref": "#/$defs/admixture_options"
+        },
+        {
+            "$ref": "#/$defs/population_options"
+        },
+        {
+            "$ref": "#/$defs/roh_options"
+        },
+        {
+            "$ref": "#/$defs/treemix_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

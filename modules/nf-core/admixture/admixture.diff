@@ -1,0 +1,69 @@
+Changes in component 'nf-core/admixture'
+Changes in 'admixture/meta.yml':
+--- modules/nf-core/admixture/meta.yml
++++ modules/nf-core/admixture/meta.yml
+@@ -77,6 +77,19 @@
+             number of populations (K) that was assumed for the analysis.
+           pattern: "*.{P}"
+           ontologies: []
++  log:
++    - - meta:
++          type: map
++          description: |
++            Groovy Map containing sample information
++            e.g. [ id:'test', single_end:false ]
++      - "*.log":
++          type: file
++          description: ADMIXTURE's standard output, which is the only place it reports
++            the cross-validation error when --cv is used. The output filenames have
++            the number of populations (K) that was assumed for the analysis.
++          pattern: "*.{log}"
++          ontologies: []
+   versions_admixture:
+     - - ${task.process}:
+           type: string
+
+Changes in 'admixture/main.nf':
+--- modules/nf-core/admixture/main.nf
++++ modules/nf-core/admixture/main.nf
+@@ -15,6 +15,12 @@
+     output:
+     tuple val(meta), path("*.Q"), emit: ancestry_fractions
+     tuple val(meta), path("*.P"), emit: allele_frequencies
++    // Local patch, tracked in admixture.diff. ADMIXTURE prints the cross-validation error to
++    // stdout and nowhere else, so with the upstream output block `--cv` computes that error and
++    // then throws it away, which makes K selection impossible. The script below tees stdout to
++    // `<prefix>.<K>.log` and it is emitted here. Additive only: the admixture command line is
++    // unchanged. Candidate for upstream.
++    tuple val(meta), path("*.log"), emit: log
+     tuple val("${task.process}"), val('admixture'), eval('admixture --version | tail -n 1'), emit: versions_admixture, topic: versions
+ 
+     when:
+@@ -22,12 +28,14 @@
+ 
+     script:
+     def args = task.ext.args   ?: ''
++    def prefix = task.ext.prefix ?: "${meta.id}"
+     """
+     admixture \\
+         ${bed_ped_geno} \\
+         ${K} \\
+         -j${task.cpus} \\
+-        ${args}
++        ${args} \\
++        2>&1 | tee ${prefix}.${K}.log
+     """
+ 
+     stub:
+@@ -35,5 +43,6 @@
+     """
+     touch "${prefix}.Q"
+     touch "${prefix}.P"
++    touch "${prefix}.${K}.log"
+     """
+ }
+
+'modules/nf-core/admixture/environment.yml' is unchanged
+'modules/nf-core/admixture/tests/main.nf.test' is unchanged
+'modules/nf-core/admixture/tests/main.nf.test.snap' is unchanged
+************************************************************

@@ -1,0 +1,174 @@
+{
+    "No detected ROH produces valid empty summaries": {
+        "content": [
+            {
+                "PLINK_HOMOZYG": {
+                    "plink": "1.90b6.21"
+                },
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_FROM_FAM": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "ROH_SUMMARY": {
+                    "python": "3.11.17"
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-15T04:34:19.608280567",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "ROH alongside PCA and ADMIXTURE": {
+        "content": [
+            {
+                "ADMIXTURE": {
+                    "admixture": "1.3.0"
+                },
+                "COLLECT_CV": {
+                    "coreutils": 8.3
+                },
+                "PLINK2_MAKEPGEN": {
+                    "plink2": "2.00a5.10"
+                },
+                "PLINK2_PCA": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_GENO": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_MAF": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK2_QC_MIND": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "PLINK_HOMOZYG": {
+                    "plink": "1.90b6.21"
+                },
+                "PLOT_PCA": {
+                    "matplotlib": "3.9.2",
+                    "numpy": "1.26.4",
+                    "pandas": "2.2.3",
+                    "python": "3.11.18",
+                    "scikit-learn": "1.5.2"
+                },
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_FROM_FAM": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "ROH_SUMMARY": {
+                    "python": "3.11.17"
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-16T01:09:39.45207593",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "ROH alone uses pruned genotypes": {
+        "content": [
+            {
+                "PLINK_EXTRACT": {
+                    "plink": "1.90b6.21"
+                },
+                "PLINK_HOMOZYG": {
+                    "plink": "1.90b6.21"
+                },
+                "PLINK_INDEPPAIRWISE": {
+                    "plink": "1.90b6.21"
+                },
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_FROM_FAM": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "ROH_SUMMARY": {
+                    "python": "3.11.17"
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-15T04:34:02.086639198",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "Skipped ROH needs no genome size": {
+        "content": [
+            {
+                "POPGEN_REPORT": {
+                    "matplotlib": "3.11.2",
+                    "python": "3.11.17"
+                },
+                "POPMAP_CHECK": {
+                    "python": "3.10.4"
+                },
+                "POPMAP_FROM_FAM": {
+                    "awk": "mawk 1.3.4 20200120"
+                },
+                "QC_METRICS": {
+                    "plink2": "2.00a5.10LM"
+                },
+                "QC_SUMMARY": {
+                    "coreutils": 8.3
+                },
+                "Workflow": {
+                    "nf-core/popgenetics": "v1.0.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-11-15T04:34:33.572803544",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

@@ -1,0 +1,113 @@
+{
+    "toy - within file with a header line, stratified by population": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "toy"
+                    },
+                    "toy.freq.frq.strat:md5,6eac70e900de5187a0b11ab335b7e7d4"
+                ]
+            ],
+            [
+                [
+                    "PLINK_FREQ",
+                    "plink",
+                    "1.90b6.21"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-18T03:42:10.790739531",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "toy - no within file, one unstratified frequency per variant": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "toy"
+                    },
+                    "toy.freq.frq:md5,922b11699885f3f9fc737bf459fbbbce"
+                ]
+            ],
+            [
+                [
+                    "PLINK_FREQ",
+                    "plink",
+                    "1.90b6.21"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-18T03:42:17.072099779",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "toy - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.freq.frq.strat:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.freq.log:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    [
+                        "PLINK_FREQ",
+                        "plink",
+                        "1.90b6.21"
+                    ]
+                ],
+                "frq": [
+                    
+                ],
+                "frq_strat": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.freq.frq.strat:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "log": [
+                    [
+                        {
+                            "id": "toy"
+                        },
+                        "toy.freq.log:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_plink": [
+                    [
+                        "PLINK_FREQ",
+                        "plink",
+                        "1.90b6.21"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-10-18T03:42:36.262313135",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

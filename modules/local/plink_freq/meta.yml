@@ -1,0 +1,97 @@
+name: plink_freq
+description: |
+  Allele frequencies with PLINK 1.9 `--freq`. Given a cluster file it writes per-population
+  counts (`.frq.strat`: `CHR SNP CLST A1 A2 MAF MAC NCHROBS`), which is what TreeMix and the
+  allele-frequency converters consume; without one it writes a single frequency per variant
+  (`.frq`). PLINK 1.9 rather than PLINK 2 is a requirement, not a preference: PLINK 2 has no
+  `--family` for `--freq` and does not write `.frq.strat`.
+keywords:
+  - plink
+  - allele frequency
+  - population structure
+  - treemix
+tools:
+  - plink:
+      description: |
+        Whole-genome association analysis toolset
+      homepage: "https://www.cog-genomics.org/plink/1.9/"
+      documentation: "https://www.cog-genomics.org/plink/1.9/basic_stats#freq"
+      doi: 10.1186/s13742-015-0047-8
+      licence: ["GPL-3.0-or-later"]
+      identifier: biotools:plink
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+    - bed:
+        type: file
+        description: PLINK binary genotype table
+        pattern: "*.bed"
+    - bim:
+        type: file
+        description: PLINK extended variant information file
+        pattern: "*.bim"
+    - fam:
+        type: file
+        description: PLINK sample information file
+        pattern: "*.fam"
+    - within:
+        type: file
+        description: |
+          Optional. Three columns `FID IID cluster`, which PLINK reads with `--within`. Lines
+          beginning with `#` are removed first, so a population map written with a header can be
+          passed unchanged. Pass `[]` for an unstratified frequency.
+        pattern: "*.{txt,tsv}"
+    - keep:
+        type: file
+        description: |
+          Optional. Two columns `FID IID`, limiting the animals with `--keep`. Pass `[]` to use
+          every animal in the fileset.
+        pattern: "*.{txt,tsv}"
+output:
+  frq_strat:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+      - "*.frq.strat":
+          type: file
+          description: |
+            Per-population allele frequencies, one row per variant and population. Written only
+            when a `within` file was supplied.
+          pattern: "*.frq.strat"
+  frq:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+      - "*.frq":
+          type: file
+          description: |
+            One allele frequency per variant across all retained animals. Written only when no
+            `within` file was supplied.
+          pattern: "*.frq"
+  log:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+      - "*.log":
+          type: file
+          description: PLINK's log, which records the options in force and the clusters loaded
+          pattern: "*.log"
+  versions_plink:
+    - - process:
+          type: string
+          description: Process name
+      - tool:
+          type: string
+          description: Tool name
+      - version:
+          type: string
+          description: Tool version
+authors:
+  - "@malghuraybi"
+maintainers:
+  - "@malghuraybi"

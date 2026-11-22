@@ -1,0 +1,36 @@
+{
+    "parses every log and sorts by K numerically": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "cohort_a"
+                    },
+                    "cohort_a_cv_errors.tsv:md5,d7178cfc780c872503b0ed0907bacdd3"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-18T01:20:21.015588002",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    },
+    "stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "cohort_d"
+                    },
+                    "cohort_d_cv_errors.tsv:md5,b7393ce6d306e8ebaf034ec61c1e0c6c"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-18T01:22:46.335070934",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

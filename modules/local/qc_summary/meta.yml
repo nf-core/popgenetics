@@ -1,0 +1,62 @@
+name: qc_summary
+description: |
+  Write one TSV recording how many variants and animals survived each genotype QC filter and the
+  LD-pruning step, by counting the filesets themselves. It exists because `plink2/filter`,
+  `plink/indeppairwise` and `plink/extract` do not declare the PLINK log as an output, so without
+  it the per-filter attrition is only visible inside the Nextflow work directory.
+keywords:
+  - plink
+  - qc
+  - summary
+  - missingness
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+    - stages:
+        type: list
+        description: |
+          Stage labels in the order the filesets were produced, for example
+          `['raw', 'geno', 'mind', 'maf', 'ld_pruned']`. Must be the same length as `bims` and
+          `fams`, and in the same order.
+    - bims:
+        type: file
+        description: One `.bim` per stage, in the order given by `stages`
+        pattern: "*.bim"
+    - fams:
+        type: file
+        description: One `.fam` per stage, in the order given by `stages`
+        pattern: "*.fam"
+    - prune_lists:
+        type: file
+        description: |
+          Optional `prune.in` and `prune.out` from `plink/indeppairwise`. Pass an empty list when
+          LD pruning is skipped.
+        pattern: "*.prune.{in,out}"
+output:
+  summary:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing dataset information, e.g. `[ id:'cohort_a' ]`
+      - "*.qc_summary.tsv":
+          type: file
+          description: |
+            Comment header with the dataset and the options in force, then one row per stage with
+            the variant and animal counts and the change from the stage above.
+          pattern: "*.qc_summary.tsv"
+  versions_coreutils:
+    - - process:
+          type: string
+          description: Process name
+      - tool:
+          type: string
+          description: Tool name
+      - version:
+          type: string
+          description: Tool version
+authors:
+  - "@malghuraybi"
+maintainers:
+  - "@malghuraybi"

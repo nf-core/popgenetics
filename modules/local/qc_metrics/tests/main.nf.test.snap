@@ -1,0 +1,35 @@
+{
+    "qc_missing - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "qc_missing"
+                    },
+                    "qc_missing.qc_metrics.smiss:md5,89f54bf6114c7691859377ef91e82f9d"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "qc_missing"
+                    },
+                    "qc_missing.qc_metrics.vmiss:md5,ee437074197954982e5881ea0ee5043a"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "qc_missing"
+                    },
+                    "qc_missing.qc_metrics.afreq:md5,fa9f087ef791c529305564598d742f79"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-15T04:24:56.614448009",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "25.10.4"
+        }
+    }
+}

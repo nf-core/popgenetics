@@ -10,8 +10,8 @@ lint:
 template:
   org: nf-core
   name: popgenetics
-  description: 'Population structure and population history analyses from genotype
-    data: QC, LD pruning, PCA, ADMIXTURE, ROH, allele frequencies and TreeMix'
+  description: "Population structure and population history analyses from genotype
+    data: QC, LD pruning, PCA, ADMIXTURE, ROH, allele frequencies and TreeMix"
   author: Mashael Alghuraybi, Norah Alharbi, Othman Aljurayyad
   version: 1.0.0dev
   force: true
