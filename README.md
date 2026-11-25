@@ -115,7 +115,7 @@ For more details about the output files and reports, please refer to the
 
 ## Credits
 
-nf-core/popgenetics was originally written by Mashael Alghuraybi ([@malghuraybi](https://github.com/malghuraybi)), Norah Alharbi ([@NouraMalharbi](https://github.com/NouraMalharbi)) and Othman Aljurayyad ([@Othmanaljurayyad](https://github.com/Othmanaljurayyad)).
+nf-core/popgenetics was originally written by Mashael Alghuraybi ([@malghuraybi](https://github.com/malghuraybi)), Norah Alharbi ([@NouraMalharbi](https://github.com/NouraMalharbi)), Othman Aljurayyad ([@Othmanaljurayyad](https://github.com/Othmanaljurayyad)) and Areej Almuhayya ([@AlmuhayyaA](https://github.com/AlmuhayyaA)).
 
 We thank the following people for their extensive assistance in the development of this pipeline:
 

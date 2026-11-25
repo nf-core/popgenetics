@@ -105,8 +105,13 @@ output:
           description: The expression to obtain the version of Python
 authors:
   - "@Othmanaljurayyad"
+  - "@malghuraybi"
+  - "@NouraMalharbi"
+  - "@AlmuhayyaA"
 maintainers:
   - "@Othmanaljurayyad"
+  - "@malghuraybi"
+  - "@NouraMalharbi"
 topics:
   versions:
     - - ${task.process}:

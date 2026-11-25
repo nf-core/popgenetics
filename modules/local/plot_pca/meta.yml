@@ -73,5 +73,12 @@ output:
       type: file
       description: Plotting software versions, collected by the pipeline versions topic.
       pattern: versions.yml
-authors: ["@NouraMalharbi"]
-maintainers: ["@NouraMalharbi"]
+authors:
+  - "@NouraMalharbi"
+  - "@malghuraybi"
+  - "@Othmanaljurayyad"
+  - "@AlmuhayyaA"
+maintainers:
+  - "@NouraMalharbi"
+  - "@malghuraybi"
+  - "@Othmanaljurayyad"
