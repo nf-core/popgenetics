@@ -9,6 +9,8 @@ Initial release of nf-core/popgenetics, created with the [nf-core](https://nf-co
 
 ### `Added`
 
+- The report's TreeMix section now tabulates the sweep as a matrix: one row per migration count, one column per replicate run, the ln(likelihood) each run reached, and the replicate that reached the highest ln(likelihood) at that m (a tie goes to the lowest replicate). The m OptM chose is given with the table, and the per-run values are written to `report_data.json` as `sweep_ln_likelihood_by_m_replicate` and `sweep_best_replicate_by_m`.
+
 - Scientific report per dataset (`POPGEN_REPORT`, `report/<dataset>/`), built only from the run's outputs, with explicit ran / skipped / missing / failed-check states; sections: Summary, Genotype QC, Populations, PCA (shares of the computed eigenvalues, IDs checked against the panel PCA read) and ADMIXTURE (lowest-CV K, ties to the smaller K, extra K with `--report_admixture_k`, `.Q` files checked against the panel ADMIXTURE read). `--skip_report` turns it off. The report is reused from the cache on `-resume`.
 
 - `QC_METRICS`: per-animal and per-variant missingness and allele frequencies of the QC input (`qc/metrics/`), for the report's QC distributions.

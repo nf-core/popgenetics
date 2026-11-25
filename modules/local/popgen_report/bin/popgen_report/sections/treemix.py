@@ -4,7 +4,8 @@ Reads:  prep_json       (*.treemix_prep.json: how the allele-count input was bui
         validate_json   (*.treemix_validate.json: the pre-run checks on that input)
         optm_status     (*.optm_status.json: always written, including when OptM failed)
         likelihoods     (*.likelihoods.tsv, optional: stage, run, m, replicate, seed,
-                         ln_likelihood, is_best, one row per sweep and final run)
+                         ln_likelihood, is_best, one row per sweep and final run; the sweep rows
+                         are tabulated as m x replicate, see _sweep_table)
         selection       (*.selection.json, optional: the chosen run and its spread)
         migration_edges (*.migration_edges.tsv, optional: the edges of the best tree)
         tree_png        (*.tree.png, optional: the tree as the plotting module drew it)
@@ -210,6 +211,9 @@ def _sweep(sec, manifest, status):
     if not len(sweep):
         return {}, m_opt
     by_m = {}
+    by_m_rep = {}
+    non_finite = []
+    has_rep = "replicate" in sweep.columns
     for _i, row in sweep.iterrows():
         try:
             m = int(row["m"])
@@ -217,24 +221,100 @@ def _sweep(sec, manifest, status):
         except (TypeError, ValueError):
             raise CheckFailed(f"likelihoods.tsv: m '{row['m']}' or ln_likelihood "
                               f"'{row['ln_likelihood']}' is not a number")
-        by_m.setdefault(m, []).append(value)
+        if np.isfinite(value):
+            by_m.setdefault(m, []).append(value)
+        else:
+            non_finite.append((m, row.get("run")))
+        if has_rep:
+            try:
+                rep = int(row["replicate"])
+            except (TypeError, ValueError):
+                raise CheckFailed(f"likelihoods.tsv: replicate '{row['replicate']}' is not a "
+                                  f"whole number")
+            if rep in by_m_rep.setdefault(m, {}):
+                raise CheckFailed(f"likelihoods.tsv: two sweep runs at m = {m} share "
+                                  f"replicate {rep}")
+            by_m_rep[m][rep] = value
 
     positive = sum(1 for values in by_m.values() for v in values if v > 0)
-    sec.numbers["n_sweep_runs"] = sum(len(v) for v in by_m.values())
+    n_runs = len(sweep)
+    sec.numbers["n_sweep_runs"] = n_runs
     sec.numbers["n_sweep_runs_positive_ln_likelihood"] = positive
+    sec.numbers["n_sweep_runs_non_finite_ln_likelihood"] = len(non_finite)
+    # Only finite runs are averaged. A non-finite one would make the mean non-finite, and
+    # report_data.json has to stay valid JSON: Python writes a bare NaN, which no strict JSON
+    # reader accepts, and the pipeline parses this file after the report is written.
     sec.numbers["sweep_mean_ln_likelihood_by_m"] = {
-        str(m): round(float(np.mean(v)), 4) for m, v in sorted(by_m.items())}
+        str(m): round(float(np.mean(v)), 4) for m, v in sorted(by_m.items()) if v}
+    if non_finite:
+        runs = ", ".join(str(run) for _m, run in non_finite[:5])
+        sec.warnings.append(
+            f"{len(non_finite)} of {n_runs} sweep runs returned a non-finite ln(likelihood) "
+            f"({runs}{' ...' if len(non_finite) > 5 else ''}). TreeMix did not converge on those "
+            f"runs; they are left out of the mean, of the plot and of OptM's input, and their "
+            f"cells in the table below read 'nan'.")
 
     sec.figures.append(Figure(
         "treemix_sweep_likelihood", tm_plots.sweep_likelihood(by_m, m_opt),
         "Every sweep run, placed by the migration count it was run with and the ln(likelihood) it "
         "reached. The black line joins the mean at each m."))
+    if by_m_rep:
+        _sweep_table(sec, by_m_rep, m_opt, status)
     if positive:
         sec.paragraphs.append(
             f"{positive} of {sum(len(v) for v in by_m.values())} sweep runs reached a positive "
             f"ln(likelihood). That is a valid TreeMix result, because the likelihood it reports is a "
             f"density rather than a probability, and those runs are kept.")
     return by_m, m_opt
+
+
+def _sweep_table(sec, by_m_rep, m_opt, status):
+    """The sweep as a matrix: one row per migration count, one column per replicate run, and the
+    replicate that reached the highest ln(likelihood) at that m named in the last column.
+
+    The cells are left as plain numbers so the renderer keeps the columns right-aligned; the
+    winner is named rather than starred for the same reason. A replicate that produced no value
+    at some m leaves its cell empty, which is visible rather than silently averaged away.
+    """
+    reps = sorted({rep for row in by_m_rep.values() for rep in row})
+    columns = ["m"] + [f"r{rep}" for rep in reps] + ["best"]
+    rows = []
+    best_by_m = {}
+    for m in sorted(by_m_rep):
+        values = by_m_rep[m]
+        # A run TreeMix did not finish cannot be the best one, so the winner is chosen among the
+        # finite values only. Its cell still shows 'nan' rather than being blanked, because a run
+        # that failed to converge is a result worth seeing.
+        finite = [rep for rep in sorted(values) if np.isfinite(values[rep])]
+        best_rep = max(finite, key=lambda rep: values[rep]) if finite else None
+        best_by_m[str(m)] = None if best_rep is None else f"r{best_rep}"
+        cells = [str(m)]
+        for rep in reps:
+            cells.append("" if rep not in values else f"{values[rep]:.3f}")
+        cells.append("" if best_rep is None else f"r{best_rep}")
+        rows.append(cells)
+
+    note = ("One row per migration count, one column per replicate run; the value is the "
+            "ln(likelihood) that run reached, or 'nan' for a run TreeMix did not converge on. "
+            "'best' names the replicate with the highest finite ln(likelihood) at that m; on a "
+            "tie the lowest replicate is named. ")
+    if m_opt is not None:
+        note += (f"OptM chose m = {m_opt}"
+                 + (f" with the '{status.get('method')}' method. " if (status or {}).get("method")
+                    else ". "))
+    else:
+        note += "OptM did not choose an m from this sweep. "
+    note += ("ln(likelihood) rises with m for a mechanical reason, more migration edges always fit "
+             "the data at least as well, so the highest row is not the best model; that is the "
+             "choice OptM makes.")
+    sec.tables.append(Table(
+        "Sweep ln(likelihood) by migration count and replicate", columns, rows, note=note))
+    # null, not NaN: report_data.json must stay valid JSON (see the note on the mean above).
+    sec.numbers["sweep_ln_likelihood_by_m_replicate"] = {
+        str(m): {str(rep): (round(float(v), 4) if np.isfinite(v) else None)
+                 for rep, v in sorted(row.items())}
+        for m, row in sorted(by_m_rep.items())}
+    sec.numbers["sweep_best_replicate_by_m"] = best_by_m
 
 
 def _num(value):

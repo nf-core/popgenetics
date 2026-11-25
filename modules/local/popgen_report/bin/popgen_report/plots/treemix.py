@@ -26,15 +26,25 @@ def sweep_likelihood(by_m, m_opt=None):
     ax.plot(ms, means, color=style.INK, linewidth=1.2, zorder=2, label="mean per m")
     if m_opt is not None and m_opt in by_m:
         ax.axvline(m_opt, color=style.DATA_2, linewidth=1.4, linestyle=(0, (4, 3)), zorder=1)
-        ax.annotate(f"OptM chose m = {m_opt}", xy=(m_opt, 1), xycoords=("data", "axes fraction"),
-                    xytext=(4, -10), textcoords="offset points", ha="left", va="top",
-                    fontsize=8, color=style.DATA_2)
+        # ln(likelihood) can only rise with m, because every extra migration edge fits the data
+        # at least as well. The curve therefore runs low-left to high-right, which leaves the
+        # foot of the panel clear: the label sits at the bottom of the chosen-m line, turning to
+        # the left of it near the right edge so it does not run off. The legend goes to the top
+        # left, the other corner the curve cannot reach. The box behind the label keeps it
+        # readable on the rare falling curve that breaks this assumption.
+        at_right = bool(ms) and m_opt >= ms[0] + 0.8 * (ms[-1] - ms[0])
+        ax.annotate(f"OptM chose m = {m_opt}", xy=(m_opt, 0), xycoords=("data", "axes fraction"),
+                    xytext=(-5 if at_right else 5, 6), textcoords="offset points",
+                    ha="right" if at_right else "left", va="bottom",
+                    fontsize=8, color=style.DATA_2, zorder=4,
+                    bbox=dict(boxstyle="round,pad=0.25", facecolor=style.SURFACE, alpha=0.85,
+                              edgecolor="none"))
     ax.set_xticks(ms)
     ax.set_xlabel("migration events (m)")
     ax.set_ylabel("ln(likelihood)")
     ax.set_title("Sweep: model fit against the number of migration events")
     style.vgrid(ax)
-    ax.legend(fontsize=8, loc="lower right")
+    ax.legend(fontsize=8, loc="upper left")
     fig.tight_layout()
     return fig
 

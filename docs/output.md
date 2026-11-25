@@ -351,9 +351,9 @@ are drawn from that data). With `--report_validation lenient` (default) a missin
 is flagged at the top of the report and in the run log and the run continues; with `strict` the
 report is still written and then the report task fails, naming the sections.
 
-Sections so far: Summary, Genotype QC (filtering steps, missingness and MAF distributions with
-the thresholds used, missingness by population), Populations, PCA and ADMIXTURE. ROH and TreeMix
-are being added. Turn the report off with `--skip_report`.
+Sections: Summary, Genotype QC (filtering steps, missingness and MAF distributions with
+the thresholds used, missingness by population), Populations, PCA, ADMIXTURE, ROH and TreeMix.
+Turn the report off with `--skip_report`.
 
 - **PCA**: the eigenvalue plot and each `--pcs_plot` pair coloured by population, with population
   centroids. Percentages are each component's share of the `pca_n` computed eigenvalues, not
@@ -363,6 +363,14 @@ are being added. Turn the report off with `--skip_report`.
   to the smaller K), plus any K listed in `--report_admixture_k`. Every `.Q` file is checked
   against the panel ADMIXTURE read: written for that panel, one row per animal, K columns,
   proportions in [0, 1], rows summing to 1 within 1e-4.
+- **TreeMix**: the sweep as a matrix, one row per migration count and one column per replicate
+  run, each cell the ln(likelihood) that run reached, and the replicate that reached the highest
+  ln(likelihood) at that m named in the last column (a tie goes to the lowest replicate). The m
+  OptM chose is given with the table. ln(likelihood) rises with m by construction, because more
+  migration edges always fit the data at least as well, so the matrix is there to show how stable
+  the search was at each m, not to choose m. The section then shows the selected tree, its
+  residuals and its migration edges, and reports plainly where the chain stopped if OptM could
+  not choose an m.
 
 The report header names the Nextflow session, which `-resume` keeps, so an unchanged report is
 reused from the cache on `-resume` instead of being regenerated.

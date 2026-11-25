@@ -3,6 +3,7 @@ import base64
 import html
 import io
 import json
+import math
 import os
 
 PALETTE_CSS = """
@@ -133,7 +134,8 @@ def write(sections, manifest, outdir, prefix):
         "sections": {s.key: s.to_json() for s in sections},
     }
     with open(os.path.join(outdir, f"{prefix}.report_data.json"), "w") as handle:
-        json.dump(data, handle, indent=2, sort_keys=True, default=_jsonable)
+        json.dump(_json_safe(data), handle, indent=2, sort_keys=True, default=_jsonable,
+                  allow_nan=False)
         handle.write("\n")
 
 
@@ -148,6 +150,30 @@ def _provenance(pipe):
     if pipe.get("revision"):
         parts.append(f"revision {html.escape(str(pipe['revision']))}")
     return "".join(f" · {p}" for p in parts)
+
+
+def _json_safe(value):
+    """Non-finite numbers become null, recursively; nothing else is changed.
+
+    report_data.json has to be valid JSON. Python writes NaN, Infinity and -Infinity as bare
+    tokens, which strict readers reject, and the pipeline parses this file with Groovy's
+    JsonSlurper once the report is written, so a single non-finite value anywhere in any section
+    would fail the run after the report had already been built. allow_nan=False on the dump keeps
+    that from being reintroduced quietly: it raises instead of writing an invalid token.
+    """
+    if isinstance(value, dict):
+        return {k: _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    try:
+        import numpy as np
+        if isinstance(value, np.floating):
+            return float(value) if np.isfinite(value) else None
+    except ImportError:
+        pass
+    return value
 
 
 def _jsonable(value):
