@@ -255,6 +255,25 @@ The fix belongs in `conf/base.config` as `withName` overrides rather than in the
 labels, since TreeMix and OptM are maintained by @NouraMalharbi. Sizing it needs the
 real cohort, so it is deferred to the full-size test in step 1.
 
+### Fix 8: three files had no trailing newline, which broke CI
+
+The `pre-commit` job of the `nf-core linting` workflow failed on PR #1 with the
+`end-of-file-fixer` hook, on `modules/local/roh_summary/bin/2_calculate_froh.py`,
+`modules/local/roh_summary/bin/3_create_metadata.py` and
+`modules/local/popgen_report/tests/fixtures/qc_missing.popmap_qc.json`.
+
+Pre-existing and unrelated to the release-prep changes: all three were last committed in
+`3fb218f` on 2026-11-22. It had never shown up because PR #1 is the first pull request
+this repository has had, and both CI workflows trigger only on `pull_request`, so no
+pre-commit run had ever happened against the code.
+
+Worth noting for future local checks: `nf-core pipelines lint` does not run these hooks,
+and the prettier-only config shipped with nf-core/tools covers one of the seven hooks in
+the repository's own `.pre-commit-config.yaml`. To reproduce what CI does, run
+`prek run --config .pre-commit-config.yaml --all-files` with both the nf-core tools bin
+and Nextflow 25.10.4 on `PATH`; without Nextflow the `nextflow-lint` hook fails
+misleadingly with "Expected a command, got lint".
+
 ### Fix 7: `roh_genome_mb` had a default it was documented not to have
 
 `nextflow.config` set `roh_genome_mb = 2500`, while five other places state the parameter
