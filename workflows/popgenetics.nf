@@ -211,8 +211,8 @@ workflow POPGENETICS {
             qc         : [ 'summary' ] + (params.qc_metrics ? [ 'smiss', 'vmiss', 'afreq', 'popmap' ] : []),
             populations: [ 'popmap_json', 'sizes', 'report', 'popmap', 'qc_fam' ],
             pca        : params.skip_pca ? [] : [ 'eigenvec', 'eigenval', 'fam', 'popmap', 'variance',
-                                                  'samples', 'cluster_counts', 'clustering' ]
-                                                 + (params.pca_plot_3d ? [ 'plot3d_pop', 'plot3d_cluster' ] : []),
+                                                  'samples', 'cluster_counts', 'clustering' ] +
+                                                 (params.pca_plot_3d ? [ 'plot3d_pop', 'plot3d_cluster' ] : []),
             admixture  : params.skip_admixture ? [] : [ 'cv', 'fam', 'popmap' ] + admixture_ks.collect { k -> "q_${k}".toString() },
             roh        : params.skip_roh ? [] : [ 'hom_indiv', 'hom', 'popmap', 'froh' ],
             // Everything from 'likelihoods' on is written only if OptM chose an m; the section
