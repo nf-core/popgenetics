@@ -287,6 +287,15 @@ sit in one file. A first attempt at this fix put them in `conf/base.config`, whe
 TreeMix and PLINK_FREQ entries were silently overridden by `conf/modules.config` and
 contributed nothing.
 
+Checked that the raised requests cannot break CI, since the new `PLINK2_PCA` and
+`PLINK_HOMOZYG` values ask for more than a runner has. They cannot: `conf/test.config:13`
+sets `process.resourceLimits = [cpus: 4, memory: '15.GB', time: '1.h']`, which caps rather
+than rejects, and the pipeline's `nextflowVersion = '!>=25.10.4'` floor is far above the
+23.07 that introduced the directive. Confirmed on the real thing rather than by reading:
+on `bbff436`, the first commit to carry these values, all 14 nf-test shards passed
+(7 shards x 2 Nextflow versions), alongside `nf-test-changes`, `pre-commit`, `nf-core`
+and `check_template_version`.
+
 ### Fix 6: two deprecated closure parameters
 
 The new citation code used `findAll { it }`, which the strict parser warns about
