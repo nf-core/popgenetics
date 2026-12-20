@@ -233,67 +233,59 @@ treats as a failure by literal string match. Uncommenting it was correct:
 Verified with `nextflow config . -profile test`, which resolves both remote includes
 and exits 0. Release lint failures went from 4 to 3, passes from 288 to 289.
 
-### Fix 5: open, not fixed, resourcing for a full-size run
+### Fix 5: per-process resourcing (corrected, then completed)
 
-No `withName` resource overrides exist anywhere; the only `withName` blocks in `conf/`
-are container pins. Every process therefore runs on a generic label:
+**An earlier version of this entry was wrong and is retained here as a correction.** It
+claimed that "no `withName` resource overrides exist anywhere" and that TreeMix would be the
+first step to fail, on one core with a 4 h wall. Both claims came from a `grep` piped through
+`head -20`, which truncated before reaching `conf/modules.config` and left only the container
+pins from `conf/containers_*.config`.
 
-| Process         | Label            | Allocation        |
-| --------------- | ---------------- | ----------------- |
-| `TREEMIX`       | `process_single` | 1 cpu, 6 GB, 4 h  |
-| `OPTM`          | `process_single` | 1 cpu, 6 GB, 4 h  |
-| `PLINK2_PCA`    | `process_single` | 1 cpu, 6 GB, 4 h  |
-| `PLINK_HOMOZYG` | `process_single` | 1 cpu, 6 GB, 4 h  |
-| `ADMIXTURE`     | `process_medium` | 6 cpu, 36 GB, 8 h |
+What is actually true: `conf/modules.config` already sized the three processes that had been
+exercised at scale, and did so from measurement. Its TreeMix block records the exact failure
+the earlier entry predicted, already found and already fixed:
 
-ADMIXTURE is the only step that threads (`-j${task.cpus}`) and the only one with a
-label that fits. TreeMix across a sweep of migration edges with replicates and
-`-bootstrap`, on one core with a 4 h wall, is the entry expected to fail first on a
-real cohort. This is why the two `conf/base.config` TODO markers are still open.
+> One TreeMix run on 333 populations x ~40.7k SNPs needs more than 20 h. The earlier 20 h
+> limit killed every attempt, so the sweep was retried in a loop. TreeMix is single-threaded,
+> so extra CPUs are not expected to speed up one run.
 
-The fix belongs in `conf/base.config` as `withName` overrides rather than in the module
-labels, since TreeMix and OptM are maintained by @NouraMalharbi. Sizing it needs the
-real cohort, so it is deferred to the full-size test in step 1.
+| Process                        | cpus | memory | time | Source                 |
+| ------------------------------ | ---- | ------ | ---- | ---------------------- |
+| `TREEMIX_SWEEP\|TREEMIX_FINAL` | 4    | 16 GB  | 96 h | pre-existing, measured |
+| `ADMIXTURE`                    | 1    | 8 GB   | 48 h | pre-existing           |
+| `PLINK_FREQ`                   | 1    | 6 GB   | 4 h  | pre-existing           |
+| `PLINK2_PCA`                   | 4    | 16 GB  | 8 h  | added here             |
+| `PLINK_HOMOZYG`                | 2    | 16 GB  | 8 h  | added here             |
+| `OPTM`                         | 1    | 12 GB  | 4 h  | added here             |
 
-### Fix 8: three files had no trailing newline, which broke CI
+What was genuinely unsized were the three in the lower half, which inherited
+`process_single`, one core and 6 GB. Two of them matter because their modules read the
+allocation: `plink2 --pca` reads both `task.cpus` and `task.memory`, and `plink --homozyg`
+reads `task.cpus`, so both were written to use resources they were never given. OptM is
+single-threaded R, so one core is correct for it; what it needs is memory, because it reads
+the `.llik`, `.cov` and `.modelcov` of every sweep run at once, which grows with the
+migration-edge range times replicates rather than with the cohort.
 
-The `pre-commit` job of the `nf-core linting` workflow failed on PR #1 with the
-`end-of-file-fixer` hook, on `modules/local/roh_summary/bin/2_calculate_froh.py`,
-`modules/local/roh_summary/bin/3_create_metadata.py` and
-`modules/local/popgen_report/tests/fixtures/qc_missing.popmap_qc.json`.
+Unlike the TreeMix values, these three are **headroom rather than measurements**, because no
+full-size cohort has been through the pipeline. They should be revised against the first
+full-size run. `errorStrategy` retries on 137 (OOM kill) and 143 (Slurm SIGTERM on timeout)
+and every value scales with `task.attempt`, so an undersized first attempt is retried once at
+double; the purpose of sizing the first attempt is to avoid burning a long one first.
 
-Pre-existing and unrelated to the release-prep changes: all three were last committed in
-`3fb218f` on 2026-11-22. It had never shown up because PR #1 is the first pull request
-this repository has had, and both CI workflows trigger only on `pull_request`, so no
-pre-commit run had ever happened against the code.
+Two things deliberately left alone. `TREEMIX_SWEEP|TREEMIX_FINAL` is given 4 cpus although
+its own comment records that TreeMix is single-threaded and the module never passes a thread
+count, so three cores per run are reserved and unused, multiplied across every run of a
+sweep. That is @NouraMalharbi's module and the waste is scheduler-side rather than a
+correctness problem, so it is raised rather than changed. `QC_METRICS` reads
+`--threads ${task.cpus}` while inheriting one core, which is a minor inefficiency rather than
+a failure risk, since plink2 missingness and frequency passes are cheap.
 
-Worth noting for future local checks: `nf-core pipelines lint` does not run these hooks,
-and the prettier-only config shipped with nf-core/tools covers one of the seven hooks in
-the repository's own `.pre-commit-config.yaml`. To reproduce what CI does, run
-`prek run --config .pre-commit-config.yaml --all-files` with both the nf-core tools bin
-and Nextflow 25.10.4 on `PATH`; without Nextflow the `nextflow-lint` hook fails
-misleadingly with "Expected a command, got lint".
-
-### Fix 7: `roh_genome_mb` had a default it was documented not to have
-
-`nextflow.config` set `roh_genome_mb = 2500`, while five other places state the parameter
-is required and has no default: the guard in
-`subworkflows/local/utils_nfcore_popgenetics_pipeline/main.nf` ("which has no
-species-independent default"), the schema description ("Required when ROH runs", with no
-`default` declared), `docs/usage.md`, `assets/params_public.yml` and the README.
-
-The effect was that the guard was dead code. `params.roh_genome_mb` was always truthy, so
-`if (!params.skip_roh && !params.roh_genome_mb)` could never fire. A ROH run that never set
-the parameter computed every F_ROH against 2500 Mb with no warning. F_ROH is total ROH
-length over genome length, so a wrong denominator rescales every animal; the report checks
-for F_ROH above 1, but a denominator 15 to 40 per cent out yields plausible, silently wrong
-values that no check catches.
-
-Fixed by setting the default to `null`, which makes the existing guard live. Two pieces of
-evidence that the 2500 was a leftover rather than a decision: the guard's own error message
-asserts the opposite of the config, and every ROH-enabling test sets a genome length
-explicitly (1000, 2500, 2500) while every other test sets `skip_roh = true`, so the test
-suite was written as though no default existed. Confirmed that nothing depended on it.
+A note on where these live: `conf/modules.config` is included after `conf/base.config`, so it
+wins on conflicts. The three new overrides went next to the existing ones in
+`conf/modules.config` rather than into `conf/base.config`, so that all per-process resources
+sit in one file. A first attempt at this fix put them in `conf/base.config`, where the
+TreeMix and PLINK_FREQ entries were silently overridden by `conf/modules.config` and
+contributed nothing.
 
 ### Fix 6: two deprecated closure parameters
 
@@ -320,13 +312,12 @@ runtime rather than only parsing.
 
 ## Remaining warnings, all deliberate
 
-6 warnings, each tied to a step above:
+4 warnings remain, each tied to a step above. The two `base.config` TODO markers were
+cleared by fix 5, taking the count from 6 to 4.
 
-| Warning                                    | Cleared by                |
-| ------------------------------------------ | ------------------------- |
-| README `zenodo.XXXXXXX` placeholder        | Step 6, DOI request       |
-| README TODO: citation after first release  | Step 6, DOI request       |
-| CHANGELOG TODO: release date               | Step 2                    |
-| `awsfulltest.yml` TODO                     | Step 1, full-size dataset |
-| `base.config` TODO: check defaults         | Fix 5                     |
-| `base.config` TODO: customise requirements | Fix 5                     |
+| Warning                                   | Cleared by                |
+| ----------------------------------------- | ------------------------- |
+| README `zenodo.XXXXXXX` placeholder       | Step 6, DOI request       |
+| README TODO: citation after first release | Step 6, DOI request       |
+| CHANGELOG TODO: release date              | Step 2                    |
+| `awsfulltest.yml` TODO                    | Step 1, full-size dataset |
