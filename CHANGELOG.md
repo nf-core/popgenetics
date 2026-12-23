@@ -11,18 +11,18 @@ Initial release of nf-core/popgenetics, created with the [nf-core](https://nf-co
 
 - Release preparation: `CITATIONS.md` now covers every tool the pipeline runs, adding TreeMix, OptM, R, RColorBrewer and the Python stack (Python, NumPy, pandas, SciPy, Matplotlib, seaborn) alongside the existing PLINK, ADMIXTURE and MultiQC entries. The MultiQC methods description now names the tools used instead of citing MultiQC alone, and names only the analyses that actually ran: ADMIXTURE drops out under `--skip_admixture`, TreeMix and OptM under `--skip_treemix`. The README introduction, samplesheet description and contribution guidelines replace the remaining pipeline-template placeholders ([@malghuraybi](https://github.com/malghuraybi)).
 
-- The report's TreeMix section now tabulates the sweep as a matrix: one row per migration count, one column per replicate run, the ln(likelihood) each run reached, and the replicate that reached the highest ln(likelihood) at that m (a tie goes to the lowest replicate). The m OptM chose is given with the table, and the per-run values are written to `report_data.json` as `sweep_ln_likelihood_by_m_replicate` and `sweep_best_replicate_by_m`.
+- The report's TreeMix section now tabulates the sweep as a matrix: one row per migration count, one column per replicate run, the ln(likelihood) each run reached, and the replicate that reached the highest ln(likelihood) at that m (a tie goes to the lowest replicate). The m OptM chose is given with the table, and the per-run values are written to `report_data.json` as `sweep_ln_likelihood_by_m_replicate` and `sweep_best_replicate_by_m` ([@Othmanaljurayyad](https://github.com/Othmanaljurayyad)).
 
-- Scientific report per dataset (`POPGEN_REPORT`, `report/<dataset>/`), built only from the run's outputs, with explicit ran / skipped / missing / failed-check states; sections: Summary, Genotype QC, Populations, PCA (shares of the computed eigenvalues, IDs checked against the panel PCA read) and ADMIXTURE (lowest-CV K, ties to the smaller K, extra K with `--report_admixture_k`, `.Q` files checked against the panel ADMIXTURE read). `--skip_report` turns it off. The report is reused from the cache on `-resume`.
+- Scientific report per dataset (`POPGEN_REPORT`, `report/<dataset>/`), built only from the run's outputs, with explicit ran / skipped / missing / failed-check states; sections: Summary, Genotype QC, Populations, PCA (shares of the computed eigenvalues, IDs checked against the panel PCA read) and ADMIXTURE (lowest-CV K, ties to the smaller K, extra K with `--report_admixture_k`, `.Q` files checked against the panel ADMIXTURE read). `--skip_report` turns it off. The report is reused from the cache on `-resume` ([@Othmanaljurayyad](https://github.com/Othmanaljurayyad)).
 
 - `QC_METRICS`: per-animal and per-variant missingness and allele frequencies of the QC input (`qc/metrics/`), for the report's QC distributions.
 
 - MultiQC report titles are derived from the samplesheet dataset name; email and manual-title fields are no longer in the public parameter template.
 
-- Optional 3D PCA PNGs controlled by `pca_plot_3d` and `pcs_plot_3d` axis selection.
+- Optional 3D PCA PNGs controlled by `pca_plot_3d` and `pcs_plot_3d` axis selection ([@Othmanaljurayyad](https://github.com/Othmanaljurayyad)).
 
 - PCA plotting subworkflow called automatically after PCA, with user-selected PC pairs and
-  k-means K, POP-based population labels, PNG-only images, and colour tables in `pipeline_info/`.
+  k-means K, POP-based population labels, PNG-only images, and colour tables in `pipeline_info/` ([@Othmanaljurayyad](https://github.com/Othmanaljurayyad)).
 
 ### `Fixed`
 
