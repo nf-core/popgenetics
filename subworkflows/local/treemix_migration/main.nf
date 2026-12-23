@@ -14,12 +14,12 @@
 // TREEMIX_SWEEP adds -bootstrap when meta.bootstrap is true. Final runs never use -bootstrap.
 //
 
-include { CUSTOM_TREEMIXVALIDATE         } from '../treemixvalidate/main'
-include { TREEMIX as TREEMIX_SWEEP       } from '../../treemix/main'
-include { TREEMIX as TREEMIX_FINAL       } from '../../treemix/main'
-include { OPTM                           } from '../../optm/main'
-include { CUSTOM_TREEMIXSELECT           } from '../treemixselect/main'
-include { CUSTOM_TREEMIXPLOT             } from '../treemixplot/main'
+include { CUSTOM_TREEMIXVALIDATE         } from '../../../modules/local/custom/treemixvalidate/main'
+include { TREEMIX as TREEMIX_SWEEP       } from '../../../modules/local/treemix/main'
+include { TREEMIX as TREEMIX_FINAL       } from '../../../modules/local/treemix/main'
+include { OPTM                          } from '../../../modules/local/optm/main'
+include { CUSTOM_TREEMIXSELECT           } from '../../../modules/local/custom/treemixselect/main'
+include { CUSTOM_TREEMIXPLOT             } from '../../../modules/local/custom/treemixplot/main'
 
 // Each TreeMix run gets its own meta.id (dataset.stage.m<m>.r<replicate>), so output names never clash
 // even without ext.prefix. baseMeta() removes the run keys again when the runs are grouped.

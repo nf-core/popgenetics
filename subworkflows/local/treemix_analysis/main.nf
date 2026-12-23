@@ -1,6 +1,6 @@
 // Consume the population frequencies already prepared by popmap; do not repeat genotype QC.
 include { CUSTOM_TREEMIXPREP } from '../../../modules/local/custom/treemixprep/main'
-include { TREEMIX_MIGRATION } from '../../../modules/local/custom/treemix_migration/main'
+include { TREEMIX_MIGRATION } from '../treemix_migration/main'
 
 workflow TREEMIX_ANALYSIS {
     take:
