@@ -18,10 +18,11 @@ Items marked **(first release only)** do not recur in later releases.
 - [x] Pipeline repository transferred into the nf-core organisation.
       Verified: `git ls-remote git@github.com:nf-core/popgenetics.git` returns
       `TEMPLATE`, `dev` and `master` at the expected commits.
-- [ ] Repoint the local `origin`. It still reads `malghuraybi/popgenetics`, which
-      resolves only through GitHub's redirect for transferred repositories. That
-      redirect breaks as soon as anything named `popgenetics` exists under that
-      account again, which is what happens when the pipeline is forked back.
+- [x] Repoint the local `origin`. Done: it now reads `git@github.com:nf-core/popgenetics.git`
+      directly. It previously read `malghuraybi/popgenetics`, which resolved only through
+      GitHub's redirect for transferred repositories, and that redirect breaks as soon as
+      anything named `popgenetics` exists under that account again, which is what happens
+      when the pipeline is forked back.
 - [?] Confirm `popgenetics` is not in `ignored_repos.yaml` in nf-core/website,
   or open a PR to remove it, otherwise the release will not appear on the site.
 
@@ -147,12 +148,17 @@ From the release review checklist, the items we have not positively verified:
       POPGEN_REPORT, ROH_SUMMARY and TREEMIX_FINAL included.
 - [ ] Whether any local module belongs in nf-core/modules instead. `plink2/makepgen`
       is already upstream; TreeMix and OptM are candidates.
-- [ ] **Structural:** `modules/local/custom/treemix_migration/` is a subworkflow
-      (`workflow TREEMIX_MIGRATION { take / main / emit }`), not a module, so it sits in
-      the wrong tree; nf-core convention puts subworkflows in `subworkflows/local/`.
-      This is also behind the module-level lint warning
-      `meta_include: treemix/migration missing in meta.yml`. Owned by @NouraMalharbi,
-      so it is handed over rather than moved here.
+- [x] **Structural:** `treemix_migration` was a subworkflow
+      (`workflow TREEMIX_MIGRATION { take / main / emit }`) filed under
+      `modules/local/custom/`, not a module, so it sat in the wrong tree; nf-core
+      convention puts subworkflows in `subworkflows/local/`. This was also behind the
+      module-level lint warning `meta_include: treemix/migration missing in meta.yml`.
+      **Done** in `502046a` by [@NouraMalharbi](https://github.com/NouraMalharbi), who
+      moved it to `subworkflows/local/treemix_migration/` and rewrote the six include
+      paths for the new directory depth plus the caller in
+      `subworkflows/local/treemix_analysis/main.nf`. Verified before and after: whole-repo
+      `nextflow lint` stays at 68 files with 0 errors, and CI on `502046a` passed 19/19
+      including all 14 nf-test shards.
 - [~] Test data moved to nf-core/test-datasets.
   **Checked 2026-12-20.** Not a release gate, and the part that is required already
   passes: the guidelines require that "the `test` profile must exist and work", and
