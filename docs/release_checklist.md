@@ -64,12 +64,29 @@ Items marked **(first release only)** do not recur in later releases.
 
 ## 3. Open release PR
 
-- [ ] Open the release PR from `dev` to `main`. **Flag:** the procedure says `main`,
-      but nf-core/rnaseq, sarek, demo and fetchngs all still have `master` and none
-      of them has a `main` branch, and ours is `master` with
-      `manifest.defaultBranch = 'master'`. There is a separate "Renaming branches"
-      guide, so a rename appears to be in progress. Confirm the target with a core
-      member before opening, rather than renaming the branch ourselves.
+- [ ] Open the release PR from `dev` to **`master`**. The procedure says `main`, but
+      nf-core/rnaseq, sarek, demo and fetchngs all still have `master` and none of them
+      has a `main` branch, and ours is `master` with `manifest.defaultBranch = 'master'`.
+      **Resolved 2026-12-23:** asked a core member, who answered that the choice is
+      entirely ours. **Decision: stay on `master`** and target the release PR at it.
+      Verified that nothing forces the name either way, so this is convention rather than
+      a constraint.
+
+      All five workflows already accept both names: `branch.yml` and
+      `download_pipeline.yml` list `branches: [main, master]`, while `nf-test.yml`,
+      `linting.yml` and `awsfulltest.yml` each test
+      `base_ref == 'master' || base_ref == 'main'`. No lint rule enforces a name either,
+      since `manifest.defaultBranch` is templated and `nf_core/pipelines/sync.py` only
+      falls back to `master` when it is unset. No user-facing reference points at our
+      `master`: the `master` URLs in `docs/usage.md` and `params.custom_config_version`
+      all refer to **nf-core/configs** rather than to this repository, and must stay as
+      they are. Renaming later also stays cheap if nf-core ever standardises, because
+      GitHub preserves commits and redirects old links, and the Zenodo DOI references the
+      release tag rather than a branch.
+
+      This is unrelated to GitHub's `default_branch`, which is `dev` and is what the
+      repository contributors graph counts.
+
 - [ ] All CI tests pass. This is a special-case PR whose tests differ from normal.
 - [ ] Request reviews from at least two people in `#release-review-trading`.
       **(first release only)** one must be from the core or maintainers team.
