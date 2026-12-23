@@ -233,25 +233,31 @@ def validateAnalysisSelection() {
 // Generate methods description for MultiQC
 //
 def toolCitationText() {
-    // TODO nf-core: Optionally add in-text citation tools to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "Tool (Foo et al. 2023)" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
-    def citation_text = [
-            "Tools used in the workflow included:",
+    // Only the analyses that actually ran are named, so the methods text matches the run.
+    // Built by joining the surviving entries rather than by joining placeholders and
+    // patching the punctuation afterwards, which leaves a space before the full stop.
+    def tools = [
+            "PLINK (Purcell et al. 2007; Chang et al. 2015)",
+            params.skip_admixture ? null : "ADMIXTURE (Alexander et al. 2009; Alexander and Lange 2011)",
+            params.skip_treemix ? null : "TreeMix (Pickrell and Pritchard 2012)",
+            params.skip_treemix ? null : "OptM (Fitak 2021)",
             "MultiQC (Ewels et al. 2016)",
-            "."
-        ].join(' ').trim()
+        ].findAll { entry -> entry }
 
-    return citation_text
+    return "Tools used in the workflow included: " + tools.join(', ') + "."
 }
 
 def toolBibliographyText() {
-    // TODO nf-core: Optionally add bibliographic entries to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "<li>Author (2023) Pub name, Journal, DOI</li>" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
+    // Kept in step with toolCitationText above: an entry appears only if its analysis ran.
     def reference_text = [
-            "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics , 32(19), 3047–3048. doi: /10.1093/bioinformatics/btw354</li>"
-        ].join(' ').trim()
+            "<li>Purcell, S., Neale, B., Todd-Brown, K., Thomas, L., Ferreira, M. A. R., Bender, D., Maller, J., Sklar, P., de Bakker, P. I. W., Daly, M. J., & Sham, P. C. (2007). PLINK: a tool set for whole-genome association and population-based linkage analyses. American Journal of Human Genetics, 81(3), 559-575. doi: 10.1086/519795</li>",
+            "<li>Chang, C. C., Chow, C. C., Tellier, L. C. A. M., Vattikuti, S., Purcell, S. M., & Lee, J. J. (2015). Second-generation PLINK: rising to the challenge of larger and richer datasets. GigaScience, 4, 7. doi: 10.1186/s13742-015-0047-8</li>",
+            params.skip_admixture ? null : "<li>Alexander, D. H., Novembre, J., & Lange, K. (2009). Fast model-based estimation of ancestry in unrelated individuals. Genome Research, 19(9), 1655-1664. doi: 10.1101/gr.094052.109</li>",
+            params.skip_admixture ? null : "<li>Alexander, D. H., & Lange, K. (2011). Enhancements to the ADMIXTURE algorithm for individual ancestry estimation. BMC Bioinformatics, 12, 246. doi: 10.1186/1471-2105-12-246</li>",
+            params.skip_treemix ? null : "<li>Pickrell, J. K., & Pritchard, J. K. (2012). Inference of population splits and mixtures from genome-wide allele frequency data. PLoS Genetics, 8(11), e1002967. doi: 10.1371/journal.pgen.1002967</li>",
+            params.skip_treemix ? null : "<li>Fitak, R. R. (2021). OptM: estimating the optimal number of migration edges on population trees using Treemix. Biology Methods and Protocols, 6(1), bpab017. doi: 10.1093/biomethods/bpab017</li>",
+            "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics, 32(19), 3047-3048. doi: 10.1093/bioinformatics/btw354</li>"
+        ].findAll { entry -> entry }.join(' ')
 
     return reference_text
 }
@@ -280,9 +286,8 @@ def methodsDescriptionText(mqc_methods_yaml) {
     meta["tool_citations"] = ""
     meta["tool_bibliography"] = ""
 
-    // TODO nf-core: Only uncomment below if logic in toolCitationText/toolBibliographyText has been filled!
-    // meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
-    // meta["tool_bibliography"] = toolBibliographyText()
+    meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
+    meta["tool_bibliography"] = toolBibliographyText()
 
 
     def methods_text = mqc_methods_yaml.text

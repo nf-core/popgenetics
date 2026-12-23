@@ -74,7 +74,7 @@ The `val_` inputs are plain values (params), not channels.
 ## Use
 
 ```nextflow
-include { TREEMIX_MIGRATION } from './subworkflows/nf-core/treemix_migration/main'
+include { TREEMIX_MIGRATION } from './subworkflows/local/treemix_migration/main'
 
 TREEMIX_MIGRATION (
     PLINK_TO_TREEMIX.out.treemix,
@@ -92,7 +92,7 @@ sweep and final runs → fixed-tree bootstraps for migration-edge support) is po
 ## Test
 
 ```bash
-nf-test test subworkflows/nf-core/treemix_migration --profile singularity,optm_env   # NFT_OPTM_ENV=/path/to/env
+nf-test test subworkflows/local/treemix_migration --profile singularity,optm_env   # NFT_OPTM_ENV=/path/to/env
 ```
 
 Tests: OptM chooses m (sweep 0..3 × 3 bootstrap runs), `treemix_m` given, unknown root (stops), stub.

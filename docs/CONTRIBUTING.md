@@ -182,4 +182,15 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 
 ## Pipeline specific contribution guidelines
 
-<!-- TODO nf-core: Add any pipeline specific contribution guidelines here, such as coding styles, procedures, checklists etc. -->
+Two conventions are specific to this pipeline.
+
+**The report is built from the run, not from assumptions.** `POPGEN_REPORT` reads only files
+the run actually produced, and every section records one of four states: ran, skipped,
+missing, or failed-check. When you add an analysis, add its section in the same form rather
+than letting a missing input render as an empty or absent figure.
+
+**Editing report code needs a fresh run.** `POPGEN_REPORT` stages its `bin/` directory as a
+single input, and Nextflow does not hash a staged directory's contents. A change to the
+Python under `modules/local/popgen_report/bin/` therefore leaves the task hash unchanged, and
+`-resume` will serve the previous report while reporting success. Re-run without `-resume`
+after touching that code, and check the rendered report rather than only the exit status.
