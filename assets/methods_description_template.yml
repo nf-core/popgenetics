@@ -7,7 +7,7 @@ plot_type: "html"
 data: |
   <h4>Methods</h4>
   <p>Genotype data was analysed using nf-core/popgenetics v${workflow.manifest.version} ${doi_text} of the nf-core collection of workflows (<a href="https://doi.org/10.1038/s41587-020-0439-x">Ewels <em>et al.</em>, 2020</a>), utilising reproducible software environments from the Bioconda (<a href="https://doi.org/10.1038/s41592-018-0046-7">Grüning <em>et al.</em>, 2018</a>) and Biocontainers (<a href="https://doi.org/10.1093/bioinformatics/btx192">da Veiga Leprevost <em>et al.</em>, 2017</a>) projects.</p>
-  <p>Each PLINK cohort was filtered on variant and sample missingness and on minor allele frequency, optionally pruned for linkage disequilibrium, and then carried through the population structure and population history analyses selected for the run: principal component analysis, model-based ancestry estimation, population allele frequencies, inference of population splits and admixture, and detection of runs of homozygosity. The exact thresholds and the analyses that ran are listed in the pipeline parameter report; analyses that were switched off for this run are not named below.</p>
+  <p>Each PLINK cohort was processed through the quality control and population genetic analyses selected for the run. The tools used are listed below, and the exact settings are in the pipeline parameter report.</p>
   <p>The pipeline was executed with Nextflow v${workflow.nextflow.version} (<a href="https://doi.org/10.1038/nbt.3820">Di Tommaso <em>et al.</em>, 2017</a>) with the following command:</p>
   <pre><code>${workflow.commandLine}</code></pre>
   <p>${tool_citations}</p>
